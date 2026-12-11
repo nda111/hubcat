@@ -1,5 +1,7 @@
 name: Pages
 
+# hubcat.ghyeok.com: web/ built (the site, and /hub/ apart) and published. The site takes @corecat/ui and @corecat/client from corecat's
+# folder beside hubcat's, so both are checked out side by side here, as they sit on a developer's computer.
 on:
   push:
     branches: [main]
@@ -22,15 +24,27 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      # For now the site is only the hub prototype (proto/hub, proto/app).
-      - name: Assemble site
+        with:
+          path: hubcat
+      - uses: actions/checkout@v4
+        with:
+          repository: nda111/corecat
+          path: corecat
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install corecat
+        working-directory: corecat
+        run: npm ci
+      - name: Build the site
+        working-directory: hubcat
         run: |
-          mkdir -p site
-          cp -r proto/hub proto/app site/
-          printf '<!doctype html><meta charset="utf-8"><title>hubcat</title><p><a href="hub/">Hub prototype</a> · <a href="app/">App stand-in</a></p>\n' > site/index.html
+          npm ci
+          npm run typecheck
+          npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: hubcat/web/dist
       - id: deployment
         uses: actions/deploy-pages@v4

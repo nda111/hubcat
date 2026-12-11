@@ -1,0 +1,36 @@
+# hubcat-server: your own server for the CSW Studio apps. corecat's server core (accounts, sync, shares, the admin page, the bus) with
+# hubcat's name, logo, port and releases, and the apps' plugins (from step 8 of the 2.0 plan: each app's own package).
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hubcat-server"
+dynamic = ["version"]
+description = "Your own hubcat server: the CSW Studio apps' accounts and data, on a computer of yours"
+readme = "README.md"
+license = "AGPL-3.0-only"
+requires-python = ">=3.11"
+dependencies = ["corecat-server"]
+
+[project.urls]
+Homepage = "https://hubcat.ghyeok.com"
+Source = "https://github.com/nda111/hubcat"
+
+[project.scripts]
+hubcat-server = "hubcat_server.cli:main"
+
+# (the repository's one version, in its root package.json: the site's, the server's, the image's)
+[tool.hatch.version]
+path = "../package.json"
+pattern = '"version":\s*"(?P<version>[^"]+)"'
+
+[tool.hatch.build.targets.wheel]
+packages = ["hubcat_server"]
+
+# (while 2.0 is made: corecat's server from the folder beside hubcat's; at release, its GitHub release file)
+[tool.uv.sources]
+corecat-server = { path = "../../corecat/server", editable = true }
+
+[dependency-groups]
+dev = ["httpx"]

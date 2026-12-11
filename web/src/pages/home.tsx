@@ -55,17 +55,25 @@ function Home() {
         <ul className="ruled sm:grid-cols-3">
           {APP_LIST.map(({ name, works }) => (
             <li key={name} className={`app-${name}`}>
-              <a href={APPS[name].origin} data-app={name} target="_blank" rel="noopener" className={cell}>
+              {/* (the card opens the app wherever it's pressed: its Open link covers it; View on GitHub sits over that) */}
+              <div data-app={name} className={`${cell} relative focus-within:bg-card`}>
                 <img src={`/apps/${name}.png`} alt="" width={64} height={64} className="size-16 transition-transform duration-300 ease-(--ease-out-soft) group-hover:-translate-y-1 group-hover:scale-105" />
                 <span className="text-3xl font-bold tracking-tight" style={{ color: 'var(--app)' }}>{name}</span>
                 <span className="flex-1 text-muted-foreground">{t.apps[name]}</span>
                 <span className="flex flex-wrap gap-1.5" aria-label={`${t.platforms}: ${works.map((w) => t.platform[w]).join(', ')}`} data-works={works.join(' ')}>
                   {works.map((w) => <span key={w} aria-hidden className="label border px-1.5 py-0.5 text-muted-foreground"><span data-w>{t.platform[w]}</span></span>)}
                 </span>
-                <span className="inline-flex items-center gap-1 pt-2 text-sm font-medium" style={{ color: 'var(--app)' }}>
-                  {t.openApp(name)}<ArrowUpRight aria-hidden className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <span className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-2 text-sm font-medium">
+                  <a href={APPS[name].origin} data-open target="_blank" rel="noopener" style={{ color: 'var(--app)' }}
+                    className="inline-flex items-center gap-1 outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-[3px] focus-visible:after:ring-inset focus-visible:after:ring-ring/50">
+                    {t.openApp(name)}<ArrowUpRight aria-hidden className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </a>
+                  <a href={`https://github.com/nda111/${name}`} data-source target="_blank" rel="noopener"
+                    className="peer/source relative z-10 inline-flex items-center gap-1 text-muted-foreground transition-colors duration-200 hover:text-foreground fades-underline">
+                    {t.viewSource}<ArrowUpRight aria-hidden className="size-3.5" />
+                  </a>
                 </span>
-              </a>
+              </div>
             </li>
           ))}
         </ul>

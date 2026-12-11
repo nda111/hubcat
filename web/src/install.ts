@@ -3,6 +3,8 @@
 export const RELEASES = 'https://github.com/nda111/hubcat/releases'
 export const IMAGE = 'ghcr.io/nda111/hubcat-server'
 export const PACKAGE = 'hubcat-server'
+/** hubcat-server's own port (server/hubcat_server/cli.py) */
+export const PORT = 8070
 
 export type Os = 'windows' | 'macos' | 'linux'
 export type Installer = { os: Os; name: string; /** the release's file (latest); null: not made yet */ file: string | null }

@@ -1,0 +1,12 @@
+# (the server's image takes package.json and server/ from here: nothing else, and none of what's made while working)
+**/.venv
+**/__pycache__
+**/node_modules
+**/dist
+**/dist-test
+**/*.egg-info
+.git
+.claude
+web
+brand
+server/tests

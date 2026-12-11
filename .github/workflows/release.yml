@@ -1,0 +1,84 @@
+name: Release
+
+# hubcat-server's wheel and image. Run by hand: built and tested only (publish left off). A vX.Y.Z tag pushed: the image to
+# ghcr.io/nda111/hubcat-server (amd64, arm64; vX.Y.Z and latest) and the wheel on the tag's GitHub release.
+# corecat is checked out beside hubcat, as on a developer's computer (the server takes corecat's from ../../corecat/server).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish (the image to GHCR, the wheel to a release)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    env:
+      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish == true }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: hubcat
+      - uses: actions/checkout@v4
+        with:
+          repository: nda111/corecat
+          path: corecat
+      - uses: astral-sh/setup-uv@v6
+      - name: Version (the repository's package.json)
+        id: version
+        run: echo "version=$(node -p "require('./hubcat/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Test
+        working-directory: hubcat/server
+        run: uv run python tests/test_server.py
+      - name: Wheel
+        working-directory: hubcat/server
+        run: uv build --wheel -o dist
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Image, built and tried (amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: hubcat
+          file: hubcat/server/Dockerfile
+          build-contexts: corecat=corecat
+          build-args: VERSION=${{ steps.version.outputs.version }}
+          load: true
+          tags: hubcat-server:try
+      - name: The image answers
+        run: |
+          docker run -d --name try -p 127.0.0.1:8070:8070 hubcat-server:try
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8070/api/core/hello && break; sleep 1; done
+          curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"corecat":true'
+          docker logs try | grep -q 'hubcat-server: data in /data'
+      - if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image, published (amd64, arm64)
+        if: env.PUBLISH == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: hubcat
+          file: hubcat/server/Dockerfile
+          build-contexts: corecat=corecat
+          build-args: VERSION=${{ steps.version.outputs.version }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/nda111/hubcat-server:${{ steps.version.outputs.version }}
+            ghcr.io/nda111/hubcat-server:latest
+      - name: The wheel, on the tag's release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: hubcat
+        run: gh release upload "${GITHUB_REF_NAME}" server/dist/*.whl --clobber || gh release create "${GITHUB_REF_NAME}" server/dist/*.whl --title "${GITHUB_REF_NAME}" --notes "See CHANGELOG.md."

@@ -7,15 +7,18 @@ import { Button } from '@corecat/ui/components/button'
 import { transitions } from '@corecat/ui/motion'
 import { useScroller } from '@corecat/ui/components/scroll-area'
 import { t } from './i18n'
-import { download, IMAGE, INSTALLERS, PACKAGE, RELEASES, thisOs, WAYS, type Way } from './install'
-import { ScrollX } from './scroll-x'
+import { download, IMAGE, INSTALLERS, PACKAGE, PORT, RELEASES, thisOs, WAYS, type Way } from './install'
+import { CodeBlock } from './code-block'
+
+// The commands, line by line (kept out of the page's markup, whose indenting would get into them)
+const DOCKER = [`docker run -d --name hubcat --hostname hubcat \\`, `  --restart unless-stopped \\`, `  -p 127.0.0.1:${PORT}:${PORT} -v hubcat-data:/data \\`, `  ${IMAGE}`].join('\n')
+const PYTHON = [`pip install ${PACKAGE}`, PACKAGE].join('\n')
 
 /** The ways to run one (installer, Docker, Python), one at a time; the installers' downloads ready for when they're made (install.ts) */
 export function RunServer() {
   const [way, setWay] = useState<Way>(WAYS[0]!)
   const here = thisOs()
   const installers = [...INSTALLERS].sort((a, b) => Number(b.os === here) - Number(a.os === here))
-  const port = t.run.port
 
   // Another way chosen: the box it's in goes from the old one's height to the new one's, what's in them fading from one to the other,
   // and the mark under the tabs slides over. If the box's end was in sight, the page goes down with it as it grows, to keep it there.
@@ -85,16 +88,13 @@ export function RunServer() {
             {way === 'docker' && (
               <>
                 <p>{t.run.docker}</p>
-                <ScrollX className="code"><pre><code>{`docker run -d --name hubcat \\
-      -p <${port}>:<${port}> -v hubcat:/data \\
-      ${IMAGE}`}</code></pre></ScrollX>
+                <CodeBlock code={DOCKER} />
               </>
             )}
             {way === 'python' && (
               <>
                 <p>{t.run.python}</p>
-                <ScrollX className="code"><pre><code>{`pip install ${PACKAGE}
-    ${PACKAGE}`}</code></pre></ScrollX>
+                <CodeBlock code={PYTHON} />
               </>
             )}
             </motion.div>
@@ -106,40 +106,57 @@ export function RunServer() {
   )
 }
 
-/** "How to run my own server", folded until asked for */
+/**
+ * "How to run my own server", folded until asked for. Its height goes between 0 and what's in it, measured (not motion's 'auto': folded
+ * again before it's all open, that one snaps to nothing for a frame, and the page jumps up with it); what's in it is taken away once
+ * it's folded.
+ */
 export function RunServerFold() {
   const [open, setOpen] = useState(false)
-  const opened = useRef(false)  // (read while it folds: the closing one runs with what was drawn before)
+  const [there, setThere] = useState(false)  // what's in it, in the page (while open, and while folding)
+  const [tall, setTall] = useState(0)
+  const [settled, setSettled] = useState(false)  // all open: from then on it's as tall as what's in it at once (that animates itself)
+  const opened = useRef(false)  // (read while it moves: what the last drawing said)
   opened.current = open
-  const steps = useRef<HTMLDivElement>(null)
+  const steps = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null)
   const scroller = useScroller()
+  // (how tall what's in it is: at once when it comes, before it's drawn, then as it changes: another way chosen, another language)
+  useLayoutEffect(() => {
+    if (!there || !inner.current) return
+    setTall(inner.current.offsetHeight)
+    const sized = new ResizeObserver(() => setTall(inner.current!.offsetHeight))
+    sized.observe(inner.current)
+    return () => sized.disconnect()
+  }, [there])
   /** Opening: from where the page was to where its end will be, by how much of the steps shows now */
   const going = useRef<{ from: number; to: number } | null>(null)
   const follow = () => {
-    const box = steps.current, inner = box?.firstElementChild as HTMLElement | null, page = scroller.current
-    if (!opened.current || !box || !inner || !page) return
-    const full = inner.offsetHeight, now = box.offsetHeight
+    const box = steps.current, page = scroller.current
+    if (!opened.current || !box || !inner.current || !page) return
+    const full = inner.current.offsetHeight, now = box.offsetHeight
     going.current ??= { from: page.scrollTop, to: page.scrollHeight - now + full - page.clientHeight }
     const { from, to } = going.current
     page.scrollTo({ top: Math.max(from, from + (to - from) * Math.min(1, now / full)), behavior: 'instant' })
   }
+  const toggle = () => {
+    going.current = null
+    setSettled(false)
+    if (!open) setThere(true)
+    setOpen(!open)
+  }
   return (
     <div className="border" id="run-server">
-      <button type="button" aria-expanded={open} aria-controls="run-server-steps" onClick={() => setOpen((o) => !o)}
+      <button type="button" aria-expanded={open} aria-controls="run-server-steps" onClick={toggle}
         className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left font-medium transition-colors duration-150 hover:bg-card focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 outline-none">
         <span data-w>{t.runOwn}</span>
         <ChevronDown aria-hidden className={`size-4 text-muted-foreground transition-transform duration-200 ease-(--ease-out-soft) ${open ? 'rotate-180' : ''}`} />
       </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div ref={steps} id="run-server-steps" key="steps" className="overflow-hidden"
-            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={transitions.base}
-            // (opening: the page goes down with it, as far as it's opened, to its end once it's all open: it's at the bottom of the app list)
-            onUpdate={() => follow()} onAnimationComplete={() => { going.current = null }}>
-            <div className="prose border-t px-5 pt-4 pb-5"><RunServer /></div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <motion.div ref={steps} className="overflow-hidden" initial={false} style={{ height: 0, opacity: 0 }}
+        animate={{ height: open ? tall : 0, opacity: open ? 1 : 0 }} transition={settled ? { duration: 0 } : transitions.base}
+        // (opening: the page goes down with it, as far as it's opened, to its end once it's all open: it's at the bottom of the app list)
+        onUpdate={() => follow()} onAnimationComplete={() => { going.current = null; if (opened.current) setSettled(true); else setThere(false) }}>
+        {there && <div ref={inner} id="run-server-steps" inert={!open} className="prose border-t px-5 pt-4 pb-5"><RunServer /></div>}
+      </motion.div>
     </div>
   )
 }

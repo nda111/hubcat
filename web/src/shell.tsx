@@ -1,7 +1,7 @@
 // Every page of the site but the hub's iframe: the header (logo, pages, language), the page, the footer. Drawn anew when the language
 // changes (what was there fading into the new: i18n.ts).
 import './styles.css'
-import { StrictMode, useEffect, useState, type ReactNode } from 'react'
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Button } from '@corecat/ui/components/button'
 import { ScrollArea, useScroller } from '@corecat/ui/components/scroll-area'
@@ -18,9 +18,16 @@ type Here = 'home' | 'docs' | 'privacy' | 'account' | 'connect'
  * The header: stuck to the top (and stays there when the page is pulled past its end: data-stays, for scroll-feel), the page's
  * width end to end; a shadow under it once the page is scrolled down from its top.
  */
-function Header({ children }: { children: ReactNode }) {
+function Header({ onHeight, children }: { onHeight: (px: number) => void; children: ReactNode }) {
   const scroller = useScroller()
   const [down, setDown] = useState(false)
+  const box = useRef<HTMLElement>(null)
+  // (how tall it is, for the scrollbar to stay below it)
+  useLayoutEffect(() => {
+    const sized = new ResizeObserver(() => onHeight(box.current!.offsetHeight))
+    sized.observe(box.current!)
+    return () => sized.disconnect()
+  }, [onHeight])
   useEffect(() => {
     const el = scroller.current
     if (!el) return
@@ -30,11 +37,35 @@ function Header({ children }: { children: ReactNode }) {
     return () => el.removeEventListener('scroll', seen)
   }, [scroller])
   return (
-    <header data-stays data-down={down || undefined}
+    <header ref={box} data-stays data-down={down || undefined}
       className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur-md transition-shadow duration-200 data-down:shadow-[0_4px_16px_-6px_rgb(0_0_0/0.18)] dark:data-down:shadow-[0_4px_16px_-6px_rgb(0_0_0/0.6)]">
       {children}
     </header>
   )
+}
+
+/**
+ * Where the page was scrolled to, kept as the browser keeps it for a page that scrolls itself: loaded again (reload, back, forward), it's
+ * there again; come to by a link, it starts at the top. (It scrolls in a box here, which the browser doesn't keep.)
+ */
+function KeepsPlace() {
+  const scroller = useScroller()
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const key = `hubcat.scroll:${location.pathname}`
+    const how = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type
+    const kept = Number(sessionStorage.getItem(key))
+    // (once it's drawn: what's in it is as tall as it'll be)
+    if ((how === 'reload' || how === 'back_forward') && kept > 0) requestAnimationFrame(() => el.scrollTo({ top: kept, behavior: 'instant' }))
+    let later = 0
+    const keep = () => { try { sessionStorage.setItem(key, String(Math.round(el.scrollTop))) } catch { /* not kept */ } }
+    const scrolled = () => { clearTimeout(later); later = window.setTimeout(keep, 150) }
+    el.addEventListener('scroll', scrolled, { passive: true })
+    addEventListener('pagehide', keep)
+    return () => { clearTimeout(later); el.removeEventListener('scroll', scrolled); removeEventListener('pagehide', keep) }
+  }, [scroller])
+  return null
 }
 
 function Shell({ here, title, tab, page }: { here: Here; title: () => string | null; tab?: () => string; page: () => ReactNode }) {
@@ -45,13 +76,16 @@ function Shell({ here, title, tab, page }: { here: Here; title: () => string | n
   // (the keys scroll the page from the start, as the browser's own would)
   useEffect(() => { document.querySelector<HTMLElement>('[data-scroller]')?.focus({ preventScroll: true }) }, [])
   const nav: [Here, string, string][] = [['docs', '/docs/', t.nav.docs], ['privacy', '/privacy/', t.nav.privacy]]
-  const footLink = 'hover:text-foreground underline-offset-2 hover:underline'
+  const footLink = 'fades-underline transition-colors duration-200 hover:text-foreground'
   const frame = 'mx-auto w-full max-w-6xl'
+  /** the header's height: the scrollbar runs below it, not over it */
+  const [under, setUnder] = useState(0)
   return (
     // (the whole page scrolls in a ScrollArea, as the other apps' pages do: with give at its ends, and their slim scrollbar)
-    <ScrollArea className="h-dvh" label={t.brand}>
+    <ScrollArea className="h-dvh" label={t.brand} under={under}>
     <div className="flex flex-1 flex-col">
-      <Header>
+      <KeepsPlace />
+      <Header onHeight={setUnder}>
         <div className="flex h-14 items-center gap-2 px-5 whitespace-nowrap sm:h-15 sm:px-8">
           <a href="/" className="flex min-w-0 items-center gap-2.5 text-foreground">
             <span className="logo size-9 shrink-0 sm:size-10" aria-hidden />

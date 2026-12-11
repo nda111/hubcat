@@ -8,7 +8,7 @@
     "build": "vite build && vite build -c vite.hub.config.ts",
     "build:test": "vite build --mode test && vite build -c vite.hub.config.ts --mode test",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build:test && cd .. && uv run python web/test/e2e.py"
+    "test": "npm run build:test && cd .. && uv run python web/test/e2e.py && uv run python web/test/lna.py"
   },
   "dependencies": {
     "@corecat/client": "file:../../corecat/client",

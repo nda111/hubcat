@@ -42,14 +42,18 @@ def until(fn, wait=10.0, every=.2):
 
 
 DATA = tempfile.mkdtemp()
+# (hubcat's server as hubcat-server makes it (its name, logo, settings: hubcat_server/cli.py), with corecat's test apps for plugins:
+# the real apps' come in step 8)
 SERVE = f"""
-import sys; sys.path.insert(0, 'tests')
+import sys; sys.path.insert(0, {str(CORECAT / 'server' / 'tests')!r})
 from plugins import tabcat_like, bibcat_like
 from corecat import App, config as C
 from corecat.server import create_app
+from hubcat_server import cli
 import uvicorn
 pdfcat = App(name='pdfcat', version='2.0.0.dev0', caps=['open'])
-uvicorn.run(create_app(C.load({DATA!r}, port={SERVER}, hub_origins='{HUB}'), apps=[tabcat_like.app, bibcat_like.app, pdfcat]), port={SERVER}, log_level='warning')
+cli.product()
+uvicorn.run(create_app(C.load({DATA!r}, port={SERVER}, hub_origins='{HUB}', name=cli.NAME, defaults=cli.defaults()), apps=[tabcat_like.app, bibcat_like.app, pdfcat]), port={SERVER}, log_level='warning')
 """
 
 
@@ -100,12 +104,14 @@ def sign_in_and_allow(page, first=True):
 
 static = subprocess.Popen([sys.executable, '-m', 'http.server', str(STATIC), '--bind', '127.0.0.1'], cwd=HERE.parent / 'dist-test',
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-server = subprocess.Popen(['uv', 'run', 'python', '-c', SERVE], cwd=CORECAT / 'server',
+server = subprocess.Popen(['uv', 'run', 'python', '-c', SERVE], cwd=HUBCAT / 'server',
                           env={**os.environ, 'CORECAT_NO_UPDATES': '1', 'CORECAT_NO_MDNS': '1', 'CORECAT_NO_TAILSCALE': '1'})
 try:
     until(lambda: urllib.request.urlopen(f'{SRV}/api/core/server').status == 200, 30)
     urllib.request.urlopen(urllib.request.Request(f'{SRV}/api/core/setup', data=json.dumps({'username': 'boss', 'password': 'correct horse'}).encode(),
                                                   headers={'Content-Type': 'application/json'}))
+    with urllib.request.urlopen(SRV + '/') as r:
+        check('hubcat' in r.read().decode(), "the test server is hubcat's (hubcat-server's name and settings)")
     with sync_playwright() as p:
         browser = launch(p)
         ctx = browser.new_context(locale='en-US')
@@ -114,7 +120,7 @@ try:
         home = watch(ctx.new_page(), 'home')
         home.goto(f'{HUB}/')
         home.wait_for_selector('[data-app]')
-        links = home.eval_on_selector_all('[data-app]', 'els => els.map((a) => [a.dataset.app, a.href])')
+        links = home.eval_on_selector_all('[data-app]', 'els => els.map((c) => [c.dataset.app, c.querySelector("[data-open]").href])')
         check(links == [['tabcat', 'https://tabcat.ghyeok.com/'], ['pdfcat', 'https://pdfcat.ghyeok.com/'], ['bibcat', 'https://bibcat.ghyeok.com/']],
               f'/: the three apps, each opened at its own address ({links})')
         check(home.evaluate("[...document.querySelectorAll('[data-app] img')].every((i) => i.naturalWidth > 0)"), "and each app's icon shown")
@@ -124,7 +130,12 @@ try:
         check(pv.title() == 'Cats Save the World Privacy Statement' and pv.locator('main h1').text_content() == 'Privacy Statement',
               f'the privacy page as pdfcat\'s: "<name> Privacy Statement" in its tab, "Privacy Statement" on it ({pv.title()})')
         pv.close()
-        check(home.eval_on_selector_all('[data-app]', 'els => els.every((a) => a.target === "_blank" && a.rel.includes("noopener"))'), 'each app opens in a new tab')
+        check(home.eval_on_selector_all('[data-app] a', 'els => els.every((a) => a.target === "_blank" && a.rel.includes("noopener"))'), 'each app opens in a new tab (and its code)')
+        sources = home.eval_on_selector_all('[data-app] [data-source]', 'els => els.map((a) => a.href)')
+        check(sources == [f'https://github.com/nda111/{n}' for n in ('tabcat', 'pdfcat', 'bibcat')], f'each app card: View on GitHub, to its code ({sources})')
+        home.evaluate("document.querySelector('[data-app=pdfcat]').scrollIntoView({ block: 'center', behavior: 'instant' })"); home.wait_for_timeout(300)
+        hit = home.evaluate("(() => { const c = document.querySelector('[data-app=pdfcat]'), r = c.getBoundingClientRect(); return [document.elementFromPoint(r.left + r.width - 12, r.top + 12)?.closest('a')?.dataset, document.elementFromPoint(...(() => { const s = c.querySelector('[data-source]').getBoundingClientRect(); return [s.left + 4, s.top + s.height / 2] })())?.closest('a')?.hasAttribute('data-source')] })()")
+        check(hit[0] is not None and 'open' in hit[0] and hit[1] is True, f'pressed anywhere, the card opens the app; its View on GitHub is a link of its own ({hit})')
         check(home.locator('#connection').count() == 1 and home.locator('#connection #server').count() == 1 and home.locator('#connection button[type=submit]').count() == 1,
               'under the apps: the Connection section, with the address and Connect in it')
         check('© 2026 Yu Geunhyeok' in home.locator('footer').text_content(), 'the footer: the copyright line')
@@ -141,18 +152,32 @@ try:
         native = priv.evaluate("(e => innerWidth - e.clientWidth)(document.querySelector('[data-scroller]'))")
         priv.mouse.move(600, 400); priv.mouse.wheel(0, 600); priv.wait_for_timeout(300)
         check(native == 0 and priv.locator('[data-scroll-thumb]').get_attribute('data-shown') == 'true', f"the page's scroll bar: the browser's takes no room ({native}px), ours shown while scrolling")
+        tops = []
+        for y in (0, 10**6):
+            priv.evaluate(f"document.querySelector('[data-scroller]').scrollTo({{ top: {y}, behavior: 'instant' }})"); priv.wait_for_timeout(150)
+            tops.append(priv.evaluate("[document.querySelector('[data-scroll-thumb]').getBoundingClientRect().top, document.querySelector('header').getBoundingClientRect().bottom]"))
+        check(all(bar >= head - 0.5 for bar, head in tops), f'the scroll bar runs below the header, never over it (bar top, header bottom: {tops})')
         priv.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 0, behavior: 'instant' })"); priv.wait_for_timeout(200)
+        priv.wait_for_timeout(1000)  # (the jump to the top bounces a little by itself, a moment; another bounce isn't taken meanwhile)
         priv.mouse.wheel(0, -400)
         moved = "(e => (e.style.translate || '') + (e.firstElementChild.style.translate || ''))(document.querySelector('[data-scroller]'))"
         held = "document.querySelector('header').style.translate || ''"
-        pulled = until(lambda: priv.evaluate(moved) != '', 1, .02)
-        header_held = priv.evaluate(held)
+        both = until(lambda: (lambda m, h: (m, h) if m else None)(*priv.evaluate(f'[{moved}, {held}]')), 1, .02)
+        pulled, header_held = (both or ('', ''))
         back = until(lambda: priv.evaluate(moved) == '', 3)
         check(bool(pulled) and back and header_held != '', f'at the top, scrolled further: the page gives a little and springs back (corecat scroll-feel), the header held in place ({header_held})')
         check(priv.locator('header').get_attribute('data-down') is None, 'at the top: no shadow under the header')
         priv.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 300, behavior: 'instant' })")
         check(until(lambda: priv.locator('header').get_attribute('data-down') == 'true', 2) and 'rgb' in priv.evaluate("getComputedStyle(document.querySelector('header')).boxShadow"),
               'scrolled down: a shadow under the header')
+        # loaded again, it's where it was; come to by a link, at the top
+        priv.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 200, behavior: 'instant' })"); priv.wait_for_timeout(400)
+        was = priv.evaluate("document.querySelector('[data-scroller]').scrollTop")
+        priv.reload(); priv.wait_for_selector('main h1'); priv.wait_for_timeout(400)
+        again = priv.evaluate("document.querySelector('[data-scroller]').scrollTop")
+        priv.goto(f'{HUB}/privacy/'); priv.wait_for_selector('main h1'); priv.wait_for_timeout(400)
+        fresh = priv.evaluate("document.querySelector('[data-scroller]').scrollTop")
+        check(was > 0 and abs(again - was) < 2 and fresh == 0, f'reloaded: where it was ({was} -> {again}); come to afresh: the top ({fresh})')
         priv.close()
         home.get_by_role('link', name='See the apps').click()
         check(until(lambda: abs(home.evaluate("document.getElementById('apps').getBoundingClientRect().top") - home.evaluate("document.querySelector('header').offsetHeight")) < 4, 3), "the hero's 'See the apps': down to the apps, just under the header")
@@ -165,6 +190,15 @@ try:
         check(until(lambda: home.evaluate("(e => Math.abs(e.scrollTop + e.clientHeight - e.scrollHeight) < 2)(document.querySelector('[data-scroller]'))"), 3), 'and the page down to its end')
         fold.click()
         check(until(lambda: home.locator('#run-server-steps').count() == 0, 3), 'and folded again')
+        # folded again before it's all open: it folds from where it got to, the page with it (motion's 'auto' snapped to nothing for a frame)
+        home.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 1e6, behavior: 'instant' })"); home.wait_for_timeout(1000)
+        fold.click(); home.wait_for_timeout(90); fold.click()
+        tops = []
+        for _ in range(8):
+            tops.append(home.evaluate("document.querySelector('[data-scroller]').scrollTop")); home.wait_for_timeout(25)
+        steps = [round(a - b) for a, b in zip(tops, tops[1:])]
+        check(max(steps) < 150, f'folded again half open: it folds smoothly, the page coming up a little at a time (steps {steps})')
+        home.wait_for_timeout(500)
         home.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 0, behavior: 'instant' })")
         home.evaluate('window.__same = 1')
         home.get_by_role('button', name='Language').click()
@@ -259,8 +293,16 @@ try:
         oses = w.eval_on_selector_all('#way-pane [data-os]', 'els => els.map((e) => e.dataset.os)')
         check(tabs == ['Docker', 'Python', 'Installer'] and sorted(oses) == ['linux', 'macos', 'windows'] and 'Coming with hubcat 1.0' in w.locator('#way-pane').text_content(),
               f'the ways: Docker, Python, and the installers (Windows, macOS, Linux: not made yet) ({tabs}, {oses})')
-        w.get_by_role('tab', name='Python').click()
-        check('pip install hubcat-server' in w.locator('#way-pane').text_content(), 'Python: pip')
+        w.get_by_role('tab', name='Docker').click(); w.wait_for_timeout(400)
+        wide.grant_permissions(['clipboard-read', 'clipboard-write'], origin=HUB)
+        w.locator('#way-pane [data-code] button').click()
+        docker = w.evaluate('navigator.clipboard.readText()')
+        check(docker == 'docker run -d --name hubcat --hostname hubcat \\\n  --restart unless-stopped \\\n  -p 127.0.0.1:8070:8070 -v hubcat-data:/data \\\n  ghcr.io/nda111/hubcat-server'
+              and w.locator('#way-pane [data-code] button').get_attribute('aria-label') == 'Copied', f'Docker: its copy button copies the command as it is ({docker!r})')
+        w.get_by_role('tab', name='Python').click(); w.wait_for_timeout(400)
+        w.locator('#way-pane [data-code] button').click()
+        python = w.evaluate('navigator.clipboard.readText()')
+        check(python == 'pip install hubcat-server\nhubcat-server', f'Python: pip, then the command, neither indented ({python!r})')
         wide.close()
         c = browser.new_context(viewport={'width': 280, 'height': 700})
         d = watch(c.new_page(), 'docs'); d.goto(f'{HUB}/docs/'); d.wait_for_selector('.code')
