@@ -17,6 +17,9 @@ HUB = f'http://hub.csw.localhost:{STATIC}'
 APP = f'http://pdfcat.csw.localhost:{STATIC}'
 SRV = f'http://127.0.0.1:{SERVER}'
 CHROME = pathlib.Path.home() / '.cache/ms-playwright/chromium-1255/chrome-linux64/chrome'
+# (more of Chrome's flags, if this computer needs them: HUBCAT_CHROME_ARGS=--use-gl=disabled when its GPU driver is broken, and no
+# frame is ever drawn)
+EXTRA = os.environ.get('HUBCAT_CHROME_ARGS', '').split()
 PUBLIC = f'--ip-address-space-overrides=127.0.0.1:{STATIC}=public,[::1]:{STATIC}=public'
 DATA = tempfile.mkdtemp()
 # (hubcat's server as hubcat-server makes it (its name, logo, settings: hubcat_server/cli.py), with corecat's test apps for plugins:
@@ -55,12 +58,12 @@ def until(fn, wait=10.0, every=.2):
 
 def launch(p):
     """Chromium partitioning storage as a real Chrome (Playwright turns that off), the test site taken for a public address"""
-    probe = p.chromium.launch(executable_path=str(CHROME))
+    probe = p.chromium.launch(executable_path=str(CHROME), args=EXTRA)
     page = probe.new_page(); page.goto('chrome://version')
     flag = next(a for a in page.locator('#command_line').text_content().split() if a.startswith('--disable-features='))
     probe.close()
     kept = [f for f in flag.split('=', 1)[1].split(',') if f != 'ThirdPartyStoragePartitioning']
-    return p.chromium.launch(executable_path=str(CHROME), ignore_default_args=[flag], args=['--disable-features=' + ','.join(kept), PUBLIC])
+    return p.chromium.launch(executable_path=str(CHROME), ignore_default_args=[flag], args=['--disable-features=' + ','.join(kept), PUBLIC, *EXTRA])
 
 
 def tried(p, granted: list[str]):

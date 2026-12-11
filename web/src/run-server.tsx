@@ -10,6 +10,7 @@ import { t } from './i18n'
 import { download, IMAGE, INSTALLERS, PACKAGE, PORT, RELEASES, thisOs, WAYS, type Way } from './install'
 import { CodeBlock } from './code-block'
 import { Unfold } from './unfold'
+import { Phrases } from './phrases'
 
 // The commands, line by line (kept out of the page's markup, whose indenting would get into them)
 const DOCKER = [`docker run -d --name hubcat --hostname hubcat \\`, `  --restart unless-stopped \\`, `  -p 127.0.0.1:${PORT}:${PORT} -v hubcat-data:/data \\`, `  ${IMAGE}`].join('\n')
@@ -102,7 +103,7 @@ export function RunServer() {
           </AnimatePresence>
         </div>
       </motion.div>
-      <p className="text-sm text-muted-foreground">{t.run.after}</p>
+      <p className="phrases text-sm text-muted-foreground"><Phrases of={t.run.after} /></p>
     </div>
   )
 }

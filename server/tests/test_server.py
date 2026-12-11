@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(c.db_path.name == 'hubcat.db', f"its database: hubcat.db ({c.db_path.name})")
     check(pathlib.Path(c.logo).read_text().lstrip().startswith('<svg') and pathlib.Path(c.icon).read_bytes()[:8] == b'\x89PNG\r\n\x1a\n',
           "its logo (an SVG) and tab icon (a PNG), in the package")
+    check(pathlib.Path(c.preview).read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', 'its link preview picture (a PNG), in the package')
     pathlib.Path(tmp, 'config.toml').write_text('port = 9123\n')
     check(C.load(tmp, name=cli.NAME, defaults=d).port == 9123, "a port in config.toml comes before hubcat's")
     os.environ['CORECAT_PORT'] = '9124'
@@ -63,6 +64,12 @@ try:
     check('hubcat' in text and 'data-nologo' not in text, "its pages: hubcat's name, and its logo")
     status, kind, icon = get('/_server/icon32.png')
     check(status == 200 and icon[:8] == b'\x89PNG\r\n\x1a\n', f"its tab icon, served ({status}, {kind})")
+    status, kind, login = get('/login')
+    login = login.decode()
+    check('property="og:title" content="hubcat"' in login and '/_server/preview.png"' in login and 'summary_large_image' in login,
+          "a link to it, shared in a chat app: hubcat's name and its preview picture (og:, twitter:)")
+    status, kind, shot = get('/_server/preview.png')
+    check(status == 200 and shot[:8] == b'\x89PNG\r\n\x1a\n', f'its preview picture, served ({status}, {kind})')
     check(pathlib.Path(data, 'hubcat.db').exists(), 'its database in the data folder: hubcat.db')
 finally:
     run.terminate()

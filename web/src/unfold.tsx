@@ -35,7 +35,7 @@ export function Unfold({ open, children, onUpdate, onSettled }: Props) {
   }, [there])
   return (
     <motion.div ref={box} className="overflow-hidden" initial={false} animate={{ height: open ? tall : 0, opacity: open ? 1 : 0 }}
-      transition={moving ? transitions.base : { duration: 0 }}
+      transition={moving ? transitions.panel : { duration: 0 }}
       onUpdate={() => { if (moving && box.current && inner.current) onUpdate?.(box.current.offsetHeight, inner.current.offsetHeight) }}
       onAnimationComplete={() => {
         if (!moving) return
@@ -43,7 +43,8 @@ export function Unfold({ open, children, onUpdate, onSettled }: Props) {
         if (!open) setThere(false)
         onSettled?.()
       }}>
-      {there && <div ref={inner}>{children}</div>}
+      {/* (flow-root: what's in it keeps its margins inside, in the height measured, not let out past the fold and cut off) */}
+      {there && <div ref={inner} className="flow-root">{children}</div>}
     </motion.div>
   )
 }

@@ -1,6 +1,6 @@
 // /: who we are, the CSW Studio apps (each in its own colour and icon, with where it works), what to build your own with (hubcat,
 // corecat), and this browser's connection. Sections ruled by hairlines.
-import type { ReactNode } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@corecat/ui/components/button'
 import { APPS, type AppName } from '@corecat/client/apps'
@@ -8,6 +8,8 @@ import { show } from '../shell'
 import { t, type Strings } from '../i18n'
 import { Connection } from '../connection'
 import { RunServerFold } from '../run-server'
+import { useLight } from '../light'
+import { Phrases } from '../phrases'
 
 type Platform = keyof Strings['platform']
 /** Where each app works: tabcat has no phone version (its extension is for a desktop Chrome); bibcat's extension isn't in the store */
@@ -21,10 +23,11 @@ const BUILD: ('corecat' | 'hubcat')[] = ['corecat', 'hubcat']
 const PAD = 'px-5 sm:px-10'
 
 /** A section: a large heading, what it is, what's in it */
-function Section({ id, title, lead, children }: { id: string; title: string; lead?: string[]; children: ReactNode }) {
+/** `close`: what's in it starts with words of its own under the heading (Connection's), close under it as a lead is */
+function Section({ id, title, lead, close, children }: { id: string; title: string; lead?: string[]; close?: boolean; children: ReactNode }) {
   return (
     <section id={id} className="scroll-mt-14 sm:scroll-mt-15">
-      <div className={`${PAD} pt-12 pb-10`}>
+      <div className={`${PAD} pt-12 ${close ? 'pb-4' : 'pb-10'}`}>
         <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">{title}</h2>
         {lead && <p className="mt-4 max-w-3xl text-lg text-muted-foreground">{lead.map((line) => <span key={line} className="block">{line}</span>)}</p>}
       </div>
@@ -36,17 +39,22 @@ function Section({ id, title, lead, children }: { id: string; title: string; lea
 const cell = 'group flex h-full flex-col gap-4 p-6 outline-none transition-colors duration-200 hover:bg-card focus-visible:bg-card focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 sm:p-8'
 
 function Home() {
+  const hero = useRef<HTMLElement>(null)
+  useLight(hero)
   return (
     <>
-      <section className={`flex flex-col items-center pt-14 pb-2 text-center sm:pt-20 sm:pb-4 ${PAD}`}>
-        <span className="logo size-40 sm:size-60" aria-hidden />
-        <h1 className="mt-8 max-w-3xl text-4xl leading-[1.05] font-bold tracking-tight sm:text-6xl">{t.tagline.map((line, i) => <span key={i} className="block">{line}</span>)}</h1>
-        <p className="mt-5 max-w-2xl text-lg text-muted-foreground">{t.intro.map((line) => <span key={line} className="block">{line}</span>)}</p>
+      {/* (lit from above: light.ts; the shade behind it, and the shadows the logo and the words cast: styles.css) */}
+      <section ref={hero} data-hero className={`relative isolate flex flex-col items-center pt-14 pb-2 text-center sm:pt-20 sm:pb-4 ${PAD}`}>
+        <div aria-hidden className="hero-shade" />
+        {/* (its shadow on a box around it: the logo's own mask would cut off a shadow of its own) */}
+        <span data-cast="logo" className="flex"><span className="logo size-40 sm:size-60" aria-hidden /></span>
+        <h1 data-cast="title" className="mt-8 max-w-3xl text-4xl leading-[1.05] font-bold tracking-tight sm:text-6xl">{t.tagline.map((line, i) => <span key={i} className="block">{line}</span>)}</h1>
+        <p data-cast="intro" className="mt-5 max-w-2xl text-lg text-muted-foreground">{t.intro.map((line) => <span key={line} className="block">{line}</span>)}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button size="lg" asChild><a href="#apps"><span data-w>{t.seeApps}</span></a></Button>
           <Button size="lg" variant="outline" asChild><a href="#connection"><span data-w>{t.connectTitle}</span></a></Button>
         </div>
-        <p className="mt-8 flex flex-wrap justify-center gap-x-3 text-sm text-muted-foreground/80">
+        <p data-cast="note" className="mt-8 flex flex-wrap justify-center gap-x-3 text-sm text-muted-foreground">
           {t.heroNote.map((x, i) => <span key={x}>{i > 0 && <span aria-hidden className="mr-3">·</span>}{x}</span>)}
         </p>
       </section>
@@ -57,7 +65,7 @@ function Home() {
             <li key={name} className={`app-${name}`}>
               {/* (the card opens the app wherever it's pressed: its Open link covers it; View on GitHub sits over that) */}
               <div data-app={name} className={`${cell} relative focus-within:bg-card`}>
-                <img src={`/apps/${name}.png`} alt="" width={64} height={64} className="size-16 transition-transform duration-300 ease-(--ease-out-soft) group-hover:-translate-y-1 group-hover:scale-105" />
+                <span aria-hidden data-icon className="app-icon size-16 transition-transform duration-300 ease-(--ease-out-soft) group-hover:-translate-y-1 group-hover:scale-105" style={{ '--icon': `url(/apps/${name}.png)` } as CSSProperties} />
                 <span className="text-3xl font-bold tracking-tight" style={{ color: 'var(--app)' }}>{name}</span>
                 <span className="flex-1 text-muted-foreground">{t.apps[name]}</span>
                 <span className="flex flex-wrap gap-1.5" aria-label={`${t.platforms}: ${works.map((w) => t.platform[w]).join(', ')}`} data-works={works.join(' ')}>
@@ -84,9 +92,9 @@ function Home() {
           {BUILD.map((name) => (
             <li key={name}>
               <a href={`https://github.com/nda111/${name}`} data-build={name} target="_blank" rel="noopener" className={cell}>
-                <span aria-hidden className="mark size-16 transition-transform duration-300 ease-(--ease-out-soft) group-hover:-translate-y-1 group-hover:scale-105" style={{ '--mark': `url(/${name}.svg)` } as React.CSSProperties} />
+                <span aria-hidden className="mark size-16 transition-transform duration-300 ease-(--ease-out-soft) group-hover:-translate-y-1 group-hover:scale-105" style={{ '--mark': `url(/${name}.svg)` } as CSSProperties} />
                 <span className="text-3xl font-bold tracking-tight">{name}</span>
-                <span className="flex-1 text-muted-foreground">{t.build[name]}</span>
+                <span className="phrases flex-1 text-muted-foreground"><Phrases of={t.build[name]} /></span>
                 <span className="inline-flex items-center gap-1 pt-2 text-sm font-medium">
                   {t.viewSource}<ArrowUpRight aria-hidden className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </span>
@@ -96,7 +104,7 @@ function Home() {
         </ul>
       </Section>
 
-      <Section id="connection" title={t.accountTitle}>
+      <Section id="connection" title={t.accountTitle} close>
         <div className={`pb-16 ${PAD}`}>
           <Connection title={t.accountTitle} level="h2" lead={t.connectionLead} back="/#connection" bare />
           <div className="mt-10"><RunServerFold /></div>

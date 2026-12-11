@@ -12,6 +12,8 @@ hubcat's own (cat-network.svg, cats joined up) for the product: the server's pag
   brand/hubcat/icon32.png, app-192.png, app-512.png, app-maskable-512.png   hubcat's icons: the server's tab (--icon), installers
   server/hubcat_server/brand/hubcat.svg, icon32.png   the same two, in the server package (its pages' logo and tab icon)
   web/public/corecat.svg                 corecat's (corecat/brand/corecat.svg), cut to its bounds: "Build your own"
+  web/public/preview.png                 what a link to the site shows in a chat app (1200 x 630): CSW Studio's, "Cats Save / the World"
+  brand/hubcat/preview.png               what a link to a hubcat server shows: hubcat's, "hubcat"; also in the server package (--preview)
 
 Run from hubcat/: uv run python brand/make.py"""
 import importlib.util
@@ -28,6 +30,8 @@ CORECAT_RAW = CORECAT / 'brand/corecat.svg'
 ICONS = HUBCAT / 'web/public/icons'
 APPS = HUBCAT / 'web/public/apps'
 CHROME = pathlib.Path.home() / '.cache/ms-playwright/chromium-1255/chrome-linux64/chrome'  # the Chrome for Testing the checks use
+# (everything here is a screenshot, which that Chrome can fail to take on this computer: the headless shell takes them, if it's there)
+SHELL = pathlib.Path.home() / '.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell'
 APP_ICONS = {  # each app's installed-app icon, in its own repository (public files)
     'tabcat': HUBCAT.parent / 'tabcat/web/icons/app-192.png',
     'pdfcat': HUBCAT.parent / 'pdfcat/apps/web/public/icons/app-192.png',
@@ -63,7 +67,8 @@ def main():
     raw = one_colour(RAW.read_text())
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=str(CHROME) if CHROME.exists() else None)
+        shot = SHELL if SHELL.exists() else CHROME
+        browser = p.chromium.launch(executable_path=str(shot) if shot.exists() else None)
         page = browser.new_page()
         logo = HUBCAT / 'brand/logo.svg'
         cut(page, raw, logo, 'CSW Studio')
@@ -85,6 +90,10 @@ def main():
             icons.make(raw, '#fff', app_dir=pathlib.Path(tmp), page=page)
             shutil.copy(pathlib.Path(tmp) / 'icon32.png', ICONS / 'icon32-dark.png')
             print(ICONS / 'icon32-dark.png')
+        for f in [icons.preview(page, raw, '#000', 'Cats Save\nthe World', HUBCAT / 'web/public/preview.png'),
+                  icons.preview(page, one_colour(HUBCAT_RAW.read_text()), '#000', 'hubcat', HUBCAT / 'brand/hubcat/preview.png')]:
+            print(f)
+        shutil.copy(HUBCAT / 'brand/hubcat/preview.png', HUBCAT / 'server/hubcat_server/brand/preview.png')
         browser.close()
     shutil.copy(logo, HUBCAT / 'web/public/logo.svg')
     APPS.mkdir(parents=True, exist_ok=True)

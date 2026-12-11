@@ -3,6 +3,14 @@
 /* lines broken where they read well: no word left alone on the last line, and Korean words kept whole */
 :root { text-wrap: pretty; }
 :lang(ko) { word-break: keep-all; }
+/* (a sentence in phrases (phrases.tsx), on a wide screen: broken only between them, its lines about as long as each other. On a
+   narrow one, where a phrase is most of a line, that leaves short lines and ragged ones that change with every width: there, it runs
+   on as any words do, only never leaving one word alone on the last line) */
+.phrases { text-wrap: balance; }
+@media (width < 40rem) {
+  .phrases { text-wrap: pretty; }
+  .phrases .inline-block { display: inline; }
+}
 /* no theme: the hub's own ink (black, white in the dark) */
 
 .logo {
@@ -11,12 +19,14 @@
   mask: url(/logo.svg) center / contain no-repeat;
 }
 /* another one-colour logo (corecat's, hubcat's), in the page's colour: --mark is its url */
+.app-icon { display: block; background: var(--icon-ink); mask: var(--icon) center / contain no-repeat; }
 .mark { display: inline-block; background: currentColor; mask: var(--mark) center / contain no-repeat; }
 
 /* each app's colour, as its theme has it (@corecat/ui/themes/<app>.css) */
-.app-tabcat { --app: light-dark(#7c3aed, #a78bfa); }
-.app-pdfcat { --app: light-dark(#d31510, #ff6f61); }
-.app-bibcat { --app: light-dark(#17703a, #6cc98f); }
+.app-tabcat { --app: light-dark(#7c3aed, #a78bfa); --icon-ink: light-dark(#a278e4, #c4a8ff); }
+.app-pdfcat { --app: light-dark(#d31510, #ff6f61); --icon-ink: light-dark(#d31510, #ff7a6e); }
+.app-bibcat { --app: light-dark(#17703a, #6cc98f); --icon-ink: light-dark(#17703a, #6fd096); }
+/* (each app's icon: its one colour, from its own picture's shape, so it can be lighter in the dark) */
 
 .prose h2 { font-size: 1.15rem; font-weight: 600; margin: 2rem 0 .6rem; }
 .prose h3 { font-weight: 600; margin: 1.2rem 0 .4rem; }
@@ -55,7 +65,7 @@ html, body { height: 100%; overflow: hidden; }
    old size and place to the new, without fading. Only those in sight when it changes (i18n.ts marks them [data-seen]). */
 @supports (view-transition-name: match-element) {
   .changes-smoothly :is(h2, h3, main p > span.block, main p:not(:has(> span.block)), label, dt, dd, footer a, footer span,
-    [data-app] > span:not([data-works]), [data-build] > span:not(.mark), .prose :is(p, li, pre), [data-w], main img,
+    [data-app] > span:not([data-works], [data-icon]), [data-build] > span:not(.mark), .prose :is(p, li, pre), [data-w], main img, [data-icon],
     :is(button, a) > svg)[data-seen] {
     view-transition-name: match-element; view-transition-class: words;
   }
@@ -66,6 +76,71 @@ html, body { height: 100%; overflow: hidden; }
   /* (the hero's heading: no piece of its own, so it only fades where it is, with the page) */
 }
 ::view-transition-old(.middle), ::view-transition-new(.middle) { object-position: center; }
+/* (the page as a whole: the old stays as it is, under, and the new fades in over it, which looks the same as the one fading into the
+   other. The browser's own way, the old fading out as the new fades in, added up, comes short of whole for a frame or two (the new
+   one's first frames come late) and the paper shows through: a flash. (The header, see-through, has the page under it all the while.)) */
+@keyframes page-in { from { opacity: 0; } }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation-name: page-in; mix-blend-mode: normal; }
 /* (a box: the new one, stretched from the old shape to its own; nothing faded) */
 ::view-transition-old(.box) { animation: none; opacity: 0; }
 ::view-transition-new(.box) { animation: none; width: 100%; height: 100%; object-fit: fill; }
+
+/* The home page's hero, lit (light.ts): a shade comes down from the very top of the page (behind the header, see-through there) and is
+   gone where the apps begin; a beam from above the pointer lifts it where it falls (--lx, --ly: the light, from the shade's corner).
+   In the dark, the other way about: a haze of light, brightest in the beam, and glows for shadows. At its darkest, the words over it still read (4.5:1 at the
+   least: test/e2e.py measures it). */
+[data-hero] {
+  --shade: light-dark(rgb(0 0 0 / .46), rgb(255 255 255 / .37));
+  --cast: light-dark(rgb(0 0 0 / .6), rgb(255 255 255 / .26));
+  --cast-words: light-dark(rgb(0 0 0 / .45), rgb(255 255 255 / .2));
+  /* (how much of the shade is left: out of the beam, in it) */
+  --out: light-dark(#000, rgb(0 0 0 / .32));
+  --in: light-dark(rgb(0 0 0 / .1), #000);
+}
+.hero-shade {
+  /* (from 160px above the page's top, for when the page is pulled down past it (scroll-feel); the page's width end to end) */
+  --over: 160px;
+  position: absolute; z-index: -1; pointer-events: none;
+  top: calc(-1 * var(--head, 60px) - var(--over)); bottom: 0; left: calc(50% - 50vw); width: 100vw;
+  /* (falling off as (1 - t)²: dark at the top, little left by the words, none at the apps) */
+  background: linear-gradient(to bottom, var(--shade) var(--over),
+    color-mix(in srgb, var(--shade) 56%, transparent) calc(var(--over) + (100% - var(--over)) * .25),
+    color-mix(in srgb, var(--shade) 25%, transparent) calc(var(--over) + (100% - var(--over)) * .5),
+    color-mix(in srgb, var(--shade) 6%, transparent) calc(var(--over) + (100% - var(--over)) * .75),
+    transparent);
+  /* (the beam: a cone from the light to the logo (--la), --lw each side of its middle, then soft for --ls, where little of the shade is left) */
+  mask-image: conic-gradient(from calc(var(--la, 180deg) - var(--lw, 10deg) - var(--ls, 30deg)) at var(--lx, 50%) var(--ly, -80px),
+    var(--out) 0deg, var(--in) var(--ls, 30deg), var(--in) calc(var(--ls, 30deg) + 2 * var(--lw, 10deg)),
+    var(--out) calc(2 * var(--ls, 30deg) + 2 * var(--lw, 10deg)));
+}
+/* (the shadows: away from the light, longer, softer and fainter the farther from it) */
+[data-cast=logo] { filter: drop-shadow(var(--logo-x, 0) var(--logo-y, 10px) var(--logo-b, 10px) color-mix(in srgb, var(--cast) var(--logo-a, 100%), transparent)); }
+[data-cast=title] { text-shadow: var(--title-x, 0) var(--title-y, 5px) var(--title-b, 6px) color-mix(in srgb, var(--cast-words) var(--title-a, 100%), transparent); }
+[data-cast=intro] { text-shadow: var(--intro-x, 0) var(--intro-y, 3px) var(--intro-b, 4px) color-mix(in srgb, var(--cast-words) var(--intro-a, 100%), transparent); }
+[data-cast=note] { text-shadow: var(--note-x, 0) var(--note-y, 2px) var(--note-b, 3px) color-mix(in srgb, var(--cast-words) var(--note-a, 100%), transparent); }
+
+/* the header over the shade (shell.tsx: lit), at the very top: see-through, no line, its words in the full ink to read over it */
+header[data-lit] { transition: background-color .3s var(--ease-out-soft), border-color .3s var(--ease-out-soft), box-shadow .2s; }
+header[data-lit] :is(.text-muted-foreground, .text-muted-foreground\/80) { transition: color .3s var(--ease-out-soft); }
+/* (nor blurred: the beam would show a seam at its edge) */
+header[data-lit]:not([data-down]) { background-color: transparent; border-bottom-color: transparent; backdrop-filter: none; }
+header[data-lit]:not([data-down]) :is(.text-muted-foreground, .text-muted-foreground\/80) { color: var(--foreground); }
+/* (the header's pages and language, pointed at: no colour behind them, a soft line under them fading in and out (its opacity, which
+   every browser fades smoothly), a little wider than the words (the language's: its icon too). Coming quickly, going slowly and evenly) */
+header nav [data-slot=button] { position: relative; }
+header nav [data-slot=button], header nav [data-slot=button]:hover { background-color: transparent; }
+header nav [data-slot=button]::after {
+  content: ''; position: absolute; left: 6px; right: 6px; bottom: 4px; height: 1.5px; border-radius: 1px; background: currentColor;
+  pointer-events: none; opacity: 0; transition: opacity .3s cubic-bezier(.4, 0, .2, 1);
+}
+header nav [data-slot=button]:is(:hover, :focus-visible, [aria-expanded=true], [data-state=open])::after { opacity: .45; transition-duration: .15s; }
+
+/* From page to page of the site: the header stays put, the rest fades into the next page (Chrome's view transitions between pages). */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; types: page; }
+}
+header { view-transition-name: site-header; }
+html:active-view-transition-type(page)::view-transition-group(*),
+html:active-view-transition-type(page)::view-transition-old(*),
+html:active-view-transition-type(page)::view-transition-new(*) { animation-duration: 250ms; }

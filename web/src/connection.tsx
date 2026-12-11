@@ -3,6 +3,12 @@
 // apps), on /connect/ (where an app's "Connect a server" comes) and on /account/.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Unfold } from './unfold'
+import { Server } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { transitions } from '@corecat/ui/motion'
+
+/** A line under the address that comes and goes: fading in, rising a little; out, quicker */
+const said = { initial: { opacity: 0, y: 3 }, animate: { opacity: 1, y: 0, transition: transitions.base }, exit: { opacity: 0, transition: transitions.fast } }
 import { Button } from '@corecat/ui/components/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@corecat/ui/components/dialog'
 import { Input } from '@corecat/ui/components/input'
@@ -10,8 +16,9 @@ import { Spinner } from '@corecat/ui/components/spinner'
 import { connection, disconnect, look, serverOrigin, startConnect } from '@corecat/client/hub'
 
 type Connected = ReturnType<typeof connection>  // (what this browser is connected to; null: nothing)
-import { t } from './i18n'
+import { lang, t } from './i18n'
 import { backApp } from './back'
+import { Phrases } from './phrases'
 
 const RECENT = 'hubcat.recent'
 const recent = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT) ?? '[]') } catch { return [] } }
@@ -27,7 +34,10 @@ function ConnectForm({ back, now }: { back: string; now: Connected }) {
   const app = backApp(back)
   const [address, setAddress] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(() => {
+    // (back from /connected/ not connected: why, said once)
+    try { const p = sessionStorage.getItem('hubcat.connectProblem'); sessionStorage.removeItem('hubcat.connectProblem'); return p } catch { return null }
+  })
   const [replacing, setReplacing] = useState<string | null>(null)  // (another server, waiting for a yes)
   // (come back to by Back from the server's sign-in: the browser shows the page as it was left, still "looking": not any more)
   useEffect(() => {
@@ -51,7 +61,10 @@ function ConnectForm({ back, now }: { back: string; now: Connected }) {
   async function connect(server: string) {
     setBusy(true)
     remember(server)
-    location.href = await startConnect(server, `${location.origin}/connected/`, back)
+    // (and in the site's language now, for the server's sign-in to be in it too)
+    const to = new URL(await startConnect(server, `${location.origin}/connected/`, back))
+    to.searchParams.set('lang', lang())
+    location.href = to.href
   }
   const who = now?.user?.name || now?.user?.username || '?'
 
@@ -67,20 +80,29 @@ function ConnectForm({ back, now }: { back: string; now: Connected }) {
             <span id="server-hint" data-w aria-hidden={!!address} hidden={!!address}
               className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 truncate text-sm text-muted-foreground">{t.addressHint}</span>
           </div>
-          <Button type="submit" disabled={busy || !address.trim()}>{busy ? <Spinner /> : null}<span data-w>{t.connect}</span></Button>
+          {/* (pressed: the spinner opens out beside the word, and the line under says what it's doing, fading in) */}
+          <Button type="submit" disabled={busy || !address.trim()}>
+            <AnimatePresence initial={false}>
+              {busy && <motion.span key="spin" className="inline-flex overflow-hidden" initial={{ width: 0, opacity: 0 }} animate={{ width: 'auto', opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={transitions.base}><Spinner /></motion.span>}
+            </AnimatePresence>
+            <span data-w>{t.connect}</span>
+          </Button>
         </div>
         <p role="status" className="min-h-5 text-sm" id="msg">
-          {busy ? <span className="text-muted-foreground">{t.looking}</span> : error && <span className="text-destructive">{error}</span>}
+          <AnimatePresence mode="wait" initial={false}>
+            {busy ? <motion.span key="looking" className="text-muted-foreground" {...said}>{t.looking}</motion.span>
+              : error ? <motion.span key={error} className="text-destructive" {...said}>{error}</motion.span> : null}
+          </AnimatePresence>
         </p>
       </form>
-      {recent().length > 0 && (
+      {recent().filter((s) => s !== now?.server).length > 0 && (
         <div className="mt-1">
           <h3 className="text-sm font-medium">{t.recent}</h3>
           <ul className="mt-1.5 flex flex-col gap-0.5">
-            {recent().map((s) => (
+            {recent().filter((s) => s !== now?.server).map((s) => (
               <li key={s}>
                 <Button type="button" variant="ghost" disabled={busy} onClick={() => { setAddress(s); void go(s) }}
-                  className="w-full justify-start font-normal"><span data-w>{s}</span></Button>
+                  className="w-full justify-start font-normal"><Server aria-hidden className="text-muted-foreground" /><span data-w>{s}</span></Button>
               </li>
             ))}
           </ul>
@@ -100,7 +122,7 @@ function ConnectForm({ back, now }: { back: string; now: Connected }) {
       </Dialog>
       <div className="mt-4 flex flex-col gap-1.5 text-sm text-muted-foreground">
         {app && <p>{t.backTo(app)}</p>}
-        <p>{t.localNetwork}</p>
+        <p className="phrases"><Phrases of={t.localNetwork} /></p>
       </div>
     </div>
   )
@@ -111,7 +133,7 @@ type Props = {
   title: string
   level: 'h1' | 'h2'
   /** said when not connected */
-  lead: string
+  lead: readonly string[] | readonly (readonly string[])[]
   /** where to come back to once connected */
   back: string
   /** in a section that has its heading already: none here */
@@ -151,7 +173,7 @@ export function Connection({ title, level, lead, back, bare }: Props) {
       <Unfold open={!!c}>
         {was && (
           <>
-            <dl className={`${bare ? '' : 'mt-4'} max-w-xl border bg-card px-4`} id="state">
+            <dl className={`${bare ? 'mt-2' : 'mt-4'} max-w-xl border bg-card px-4`} id="state">
               {row(t.server, was.server)}
               {row(t.user, was.user ? `${was.user.name || was.user.username} (${was.user.username})` : '?')}
               {row(t.appsOn, Object.keys(was.apps).sort().join(', ') || '—')}
@@ -159,14 +181,15 @@ export function Connection({ title, level, lead, back, bare }: Props) {
             <div className="mt-4 flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => { location.href = `${was.server}/account` }}><span data-w>{t.serverAccount}</span></Button>
               <Button variant="outline" disabled={busy || !c} id="disconnect" className="text-destructive hover:text-destructive"
-                onClick={async () => { setBusy(true); await disconnect(); setBusy(false); setDone(true); setC(null) }}><span data-w>{t.disconnect}</span></Button>
+                // (folded away at once: the server told after, while it goes; let go here already, before anything's awaited)
+                onClick={async () => { setBusy(true); const told = disconnect(); setDone(true); setC(null); await told; setBusy(false) }}><span data-w>{t.disconnect}</span></Button>
             </div>
-            <h3 className="mt-8 mb-3 font-medium">{t.changeServer}</h3>
+            <h3 className="mt-10 mb-4 text-lg font-semibold tracking-tight">{t.changeServer}</h3>
           </>
         )}
       </Unfold>
       <Unfold open={!c}>
-        <p className={`${bare ? 'text-lg' : 'mt-2'} mb-6 max-w-2xl text-muted-foreground`} id="state">{done ? t.disconnected : lead}</p>
+        <p className={`phrases ${bare ? 'text-lg' : 'mt-2'} mb-8 max-w-2xl text-muted-foreground`} id="state">{done ? t.disconnected : <Phrases of={lead} />}</p>
       </Unfold>
       <ConnectForm back={back} now={c} />
     </Box>

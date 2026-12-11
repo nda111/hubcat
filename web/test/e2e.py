@@ -6,7 +6,7 @@ The test build (npm run build:test: dist-test) is served from one port at severa
 one site, as *.ghyeok.com are: hub.* is the site, pdfcat.* the app stand-in (test/app/). Storage partitioning on, as in a real Chrome.
 
 Run from hubcat/: npm run test:web   (the server from corecat's server/ uv environment, beside this repository)"""
-import json, os, pathlib, subprocess, sys, tempfile, time, urllib.request
+import json, os, pathlib, struct, subprocess, sys, tempfile, time, urllib.request, zlib
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -18,6 +18,9 @@ HUB = f'http://hub.{SITE}:{STATIC}'
 APP = f'http://pdfcat.{SITE}:{STATIC}/test/app/'
 SRV = f'http://127.0.0.1:{SERVER}'
 CHROME = pathlib.Path.home() / '.cache/ms-playwright/chromium-1255/chrome-linux64/chrome'
+# (more of Chrome's flags, if this computer needs them: HUBCAT_CHROME_ARGS=--use-gl=disabled when its GPU driver is broken, and no
+# frame is ever drawn)
+EXTRA = os.environ.get('HUBCAT_CHROME_ARGS', '').split()
 SHOTS = HUBCAT / '.claude/shots'
 failed = []
 
@@ -59,13 +62,13 @@ uvicorn.run(create_app(C.load({DATA!r}, port={SERVER}, hub_origins='{HUB}', name
 
 def launch(p):
     """Chromium with ThirdPartyStoragePartitioning and the back-forward cache as a real Chrome has them (Playwright turns them off)."""
-    probe = p.chromium.launch(executable_path=str(CHROME))
+    probe = p.chromium.launch(executable_path=str(CHROME), args=EXTRA)
     page = probe.new_page(); page.goto('chrome://version')
     flag = next(a for a in page.locator('#command_line').text_content().split() if a.startswith('--disable-features='))
     probe.close()
     kept = [f for f in flag.split('=', 1)[1].split(',') if f != 'ThirdPartyStoragePartitioning']
     # (and the back-forward cache on, as in a real Chrome: Playwright turns that off too, --disable-back-forward-cache)
-    return p.chromium.launch(executable_path=str(CHROME), ignore_default_args=[flag, '--disable-back-forward-cache'], args=['--disable-features=' + ','.join(kept)])
+    return p.chromium.launch(executable_path=str(CHROME), ignore_default_args=[flag, '--disable-back-forward-cache'], args=['--disable-features=' + ','.join(kept), *EXTRA])
 
 
 problems = []
@@ -94,12 +97,41 @@ def whole(page, path):
     page.set_viewport_size(size)
 
 
+def pixel(page, x, y):
+    """The colour shown at (x, y) in the page (its screenshot, one pixel: whatever a 1x1 PNG's row filter, its bytes are the colour)"""
+    png = page.screenshot(clip={'x': x, 'y': y, 'width': 1, 'height': 1})
+    at, data, kind = 8, b'', None
+    while at < len(png):
+        n, tag = struct.unpack('>I4s', png[at:at + 8]); body = png[at + 8:at + 8 + n]; at += 12 + n
+        if tag == b'IHDR': kind = body[9]
+        elif tag == b'IDAT': data += body
+    raw = zlib.decompress(data)
+    return tuple(raw[1:4]) if kind in (2, 6) else None
+
+
+def contrast(a, b):
+    """WCAG contrast of two sRGB colours (0-255)"""
+    def lum(c):
+        ch = [v / 255 for v in c]
+        ch = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in ch]
+        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def css_rgb(text):
+    """'rgb(36, 33, 30)' (or with an alpha, laid over nothing: as it is) -> (36, 33, 30)"""
+    return tuple(round(float(v)) for v in text[text.index('(') + 1:].replace(')', ' ').replace(',', ' ').replace('/', ' ').split()[:3])
+
+
 def sign_in_and_allow(page, first=True):
     page.wait_for_url(f'{SRV}/**')
     if first:
         page.wait_for_selector('#username', state='visible')
         page.fill('#username', 'boss'); page.fill('#password', 'correct horse'); page.keyboard.press('Enter')
     page.wait_for_url(f'{SRV}/connect?**')
+    if not first:  # (signed in already: the accounts here first, the one in use picked, then asked)
+        page.locator('#choose .pick-row[aria-pressed=true]').click()
     page.wait_for_selector('#go', state='visible'); page.click('#go')
 
 
@@ -124,7 +156,7 @@ try:
         links = home.eval_on_selector_all('[data-app]', 'els => els.map((c) => [c.dataset.app, c.querySelector("[data-open]").href])')
         check(links == [['tabcat', 'https://tabcat.ghyeok.com/'], ['pdfcat', 'https://pdfcat.ghyeok.com/'], ['bibcat', 'https://bibcat.ghyeok.com/']],
               f'/: the three apps, each opened at its own address ({links})')
-        check(home.evaluate("[...document.querySelectorAll('[data-app] img')].every((i) => i.naturalWidth > 0)"), "and each app's icon shown")
+        check(home.evaluate("Promise.all([...document.querySelectorAll('[data-app] [data-icon]')].map((i) => new Promise((ok) => { const m = new Image(); m.onload = () => ok(m.naturalWidth > 0); m.onerror = () => ok(false); m.src = getComputedStyle(i).maskImage.slice(5, -2) }))).then((all) => all.length === 3 && all.every(Boolean))"), "and each app's icon shown")
         check('Content-Security-Policy' in home.content(), 'the page carries its CSP')
         check(home.title() == 'Cats Save the World', f'the tab: the site\'s name, no "CSW Studio" ({home.title()})')
         pv = watch(ctx.new_page(), 'privacy title'); pv.goto(f'{HUB}/privacy/'); pv.wait_for_selector('main h1')
@@ -213,6 +245,50 @@ try:
         home.locator('h1', has_text='Apps for you').wait_for()
         check(home.evaluate('window.__same') == 1, 'and back to English')
 
+        # ---------- the hero lit: the light, on the line from the logo through the mouse, the shadows with it; the header over the shade; the darkest still reads ----------
+        for scheme in ('light', 'dark'):
+            c = browser.new_context(color_scheme=scheme, viewport={'width': 1280, 'height': 800})
+            L = watch(c.new_page(), f'light {scheme}')
+            L.add_init_script("addEventListener('pagereveal', (e) => { window.__faded = !!e.viewTransition })")
+            L.goto(f'{HUB}/'); L.wait_for_selector('[data-app]'); L.wait_for_timeout(300)
+            lit = "(s => ['--lx', '--logo-x', '--title-x'].map((v) => parseFloat(s.getPropertyValue(v))))(document.querySelector('[data-hero]').style)"
+            L.mouse.move(150, 400, steps=4)
+            left = until(lambda: (lambda v: v if v[0] < 300 else None)(L.evaluate(lit)), 3)
+            L.mouse.move(1130, 400, steps=4)
+            right = until(lambda: (lambda v: v if v[0] > 980 else None)(L.evaluate(lit)), 3)
+            check(bool(left and right) and left[1] > 0 > right[1] and left[2] > 0 > right[2],
+                  f'{scheme}: the light out past the mouse, on its side of the logo (--lx), the logo\'s and the heading\'s shadows away from it ({left} -> {right})')
+            head = "(s => [s.backgroundColor, s.borderBottomColor])(getComputedStyle(document.querySelector('header')))"
+            L.wait_for_timeout(400)
+            top = L.evaluate(head)
+            # (the darkest: away from the light, at the very top; the header's words and the full ink over it)
+            # (in the light, the darkest is out of the beam; in the dark, the brightest haze is in it)
+            L.mouse.move(1270 if scheme == 'light' else 900, 790); L.wait_for_timeout(500)
+            dark = pixel(L, 900, 4)
+            words = [css_rgb(L.evaluate(f"getComputedStyle(document.querySelector('header {q}')).color")) for q in ('a[href=\"/docs/\"]', 'a[href=\"/\"] .text-lg')]
+            worst = min(contrast(dark, w) for w in words)
+            print(f'  ({scheme}: the darkest at the top {dark}, the header\'s words {words}: {worst:.2f}:1)')
+            check(worst >= 4.5, f'{scheme}: the header\'s words over the darkest of the shade: at least 4.5:1 ({worst:.2f}:1)')
+            near = L.evaluate("(r => [r.left - 6, r.top + r.height / 2])(document.querySelector('[data-cast=intro]').getBoundingClientRect())")
+            intro = contrast(pixel(L, *near), css_rgb(L.evaluate("getComputedStyle(document.querySelector('[data-cast=intro]')).color")))
+            check(intro >= 4.5, f'{scheme}: the hero\'s lighter words over the shade where they are: at least 4.5:1 ({intro:.2f}:1)')
+            L.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 200, behavior: 'instant' })")
+            check(until(lambda: L.locator('header').get_attribute('data-down') == 'true', 2), '(scrolled)')
+            L.wait_for_timeout(500)
+            down = L.evaluate(head)
+            clear = lambda col: col in ('transparent', 'rgba(0, 0, 0, 0)') or col.endswith(' 0)')
+            check(clear(top[0]) and clear(top[1]) and not clear(down[0]) and not clear(down[1]),
+                  f'{scheme}: the header at the very top see-through, no line under it; scrolled, its own background and line ({top} -> {down})')
+            # page to page: the header stays put (a view transition of its own), the rest fading
+            L.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 0, behavior: 'instant' })"); L.wait_for_timeout(300)
+            was = L.evaluate("JSON.stringify(document.querySelector('header .logo').getBoundingClientRect())")
+            L.get_by_role('link', name='Docs').first.click(); L.wait_for_url(f'{HUB}/docs/'); L.wait_for_selector('main h1')
+            now = L.evaluate("JSON.stringify(document.querySelector('header .logo').getBoundingClientRect())")
+            named = L.evaluate("getComputedStyle(document.querySelector('header')).viewTransitionName")
+            check(L.evaluate('window.__faded') is True and named == 'site-header' and was == now,
+                  f'{scheme}: to /docs/: faded into it (a view transition), the header one piece of its own, in the same place ({named}, {L.evaluate("window.__faded")})')
+            c.close()
+
         # ---------- connecting, from an app's page ----------
         A = app_page(ctx)
         s = A.evaluate('t.ready()')
@@ -229,9 +305,12 @@ try:
         A.fill('#server', SRV)
         A.click('button[type=submit]')
         sign_in_and_allow(A)
-        A.wait_for_url(f'{HUB}/connected/**')
-        check(until(lambda: A.locator('#connected').get_attribute('data-state') == 'done' or 'test/app' in A.url, 8), '/connected: the code turned into a connection')
-        A.wait_for_url(APP + '**', timeout=10000)
+        # (page.url moves on only as Playwright is called: waited for with it, not looked at between sleeps)
+        try:
+            A.wait_for_url(APP + '**', timeout=15000); back_in_app = True
+        except Exception:
+            back_in_app = False
+        check(back_in_app, f'/connected: the code turned into a connection, and straight back to the app (nothing shown on the way) ({A.url[:60]})')
         A.wait_for_function('!!window.t')
         s = A.evaluate('t.ready()')
         check(s['server'] == SRV and s['user']['username'] == 'boss', f'back in the app, connected ({s["server"]}, {s["user"]})')
@@ -242,8 +321,9 @@ try:
         P = watch(ctx.new_page(), 'connect')
         P.goto(f'{HUB}/connect/?back=https://evil.example/')
         check('evil' not in P.locator('main').text_content(), '/connect with a back address elsewhere: not promised')
-        check(SRV in P.locator('main').text_content(), 'it says what is connected now, and lists the recent server')
-        P.get_by_role('button', name=SRV).click()
+        check(SRV in P.locator('main').text_content() and P.get_by_role('button', name=SRV).count() == 0,
+              'it says what is connected now; the server connected now is not among the recent ones to connect')
+        P.fill('#connection #server', SRV); P.click('#connection button[type=submit]')  # (the same server: not asked about)
         sign_in_and_allow(P, first=False)
         P.wait_for_url(f'{HUB}/', timeout=10000)
         check(P.url == f'{HUB}/', f'after connecting: to the app list, not to evil.example ({P.url})')
@@ -251,8 +331,11 @@ try:
         # ---------- to the server's sign-in and Back: not still "looking" (the browser shows the page as it was left), and connected as it is ----------
         P.goto(f'{HUB}/'); P.wait_for_selector('#connection #server')
         P.evaluate('window.__left = 1')
+        went = []
+        P.on('request', lambda r: went.append(r.url) if r.is_navigation_request() and r.url.startswith(SRV) else None)
         P.fill('#connection #server', SRV); P.click('#connection button[type=submit]')
         P.wait_for_url(f'{SRV}/**')
+        check(bool(went) and 'lang=en' in went[0], f"to the server's sign-in in the site's language: lang=en on its address ({went[:1]})")
         P.go_back(wait_until='commit'); P.wait_for_selector('#connection #state')  # (kept by the browser: no load again)
         P.wait_for_timeout(500)
         kept = P.evaluate('window.__left === 1')
@@ -260,10 +343,18 @@ try:
         check(kept and 'Looking' not in msg and SRV in P.locator('#connection #state').text_content(),
               f'Back from the server\'s sign-in: not still looking, and it says what\'s connected (page kept by the browser: {kept}; message: {msg!r})')
 
+        # (and in Korean, chosen on the site: lang=ko)
+        P.goto(f'{HUB}/'); P.evaluate("localStorage.setItem('hubcat.lang', 'ko')"); P.reload(); P.wait_for_selector('#connection #server')
+        went.clear()
+        P.fill('#connection #server', SRV); P.click('#connection button[type=submit]')
+        P.wait_for_url(f'{SRV}/**')
+        check(bool(went) and 'lang=ko' in went[0], f'(in Korean: lang=ko) ({went[:1]})')
+        P.goto(f'{HUB}/'); P.evaluate("localStorage.removeItem('hubcat.lang')")
+
         # ---------- turned down on the server (Cancel there): straight back to the start, nothing said ----------
         P.goto(f'{HUB}/'); P.wait_for_selector('#connection #server')
         P.fill('#connection #server', SRV); P.click('#connection button[type=submit]')
-        P.wait_for_url(f'{SRV}/connect?**'); P.wait_for_selector('#no', state='visible'); P.click('#no')
+        P.wait_for_url(f'{SRV}/connect?**'); P.locator('#choose .pick-row[aria-pressed=true]').click(); P.wait_for_selector('#no', state='visible'); P.click('#no')
         P.wait_for_url(f'{HUB}/', timeout=10000); P.wait_for_selector('#connection #state')
         check(P.url == f'{HUB}/' and 'Not connected' not in P.locator('main').text_content(), f'Cancel on the server: back at the start, no "not connected" ({P.url})')
 
@@ -284,8 +375,9 @@ try:
 
         # ---------- /connected that this browser didn't start ----------
         P.goto(f'{HUB}/connected/?code=abc&state=nope')
-        P.wait_for_selector('#connected[data-state=failed]')
-        check('Start again' in P.locator('main').text_content() and 'code=' not in P.url, '/connected with a state of no one\'s: refused, and the code taken out of the address')
+        P.wait_for_url(f'{HUB}/#connection'); P.locator('#connection #msg', has_text='Start again').wait_for(); P.wait_for_timeout(300)
+        top = P.evaluate("document.getElementById('connection').getBoundingClientRect().top - document.querySelector('header').offsetHeight")
+        check(abs(top) < 4 and 'code=' not in P.url, f'/connected with a state of no one\'s: refused, back at the app list\'s Connection (scrolled there: {top}), why said there')
 
         # ---------- /account: what's connected, and disconnecting ----------
         P.goto(f'{HUB}/account/')
@@ -302,14 +394,16 @@ try:
         P.wait_for_url(f'{HUB}/**'); P.locator('#connection #disconnect').wait_for()
         P.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 1e6, behavior: 'instant' })"); P.wait_for_timeout(1200)
         P.evaluate("document.querySelector('#connection #server').dataset.same = '1'")
+        folded = "(() => { const d = document.querySelector('#connection dl'); return d ? Math.round(d.closest('.overflow-hidden').offsetHeight) : 0 })()"
         P.click('#connection #disconnect')
-        tops = []
-        for _ in range(10):
-            tops.append(P.evaluate("document.querySelector('[data-scroller]').scrollTop")); P.wait_for_timeout(25)
+        tops, tall = [], []
+        for _ in range(24):
+            tops.append(P.evaluate("document.querySelector('[data-scroller]').scrollTop")); tall.append(P.evaluate(folded)); P.wait_for_timeout(25)
         P.locator('#state', has_text='Disconnected').wait_for()
         steps = [round(a - b) for a, b in zip(tops, tops[1:])]
+        between = [h for h in tall if 0 < h < tall[0]]
         same = P.evaluate("document.querySelector('#connection #server').dataset.same === '1'")
-        check(same and tops[0] - tops[-1] > 40 and max(steps) < 120, f'disconnected: it folds away and the rest comes up, the page with it a little at a time (steps {steps}; the address field the same one: {same})')
+        check(same and len(between) >= 4 and max(steps) < 120, f'disconnected: what was connected folds away over frames ({tall[:12]}), the rest coming up with it, the page never jumping (steps {steps}); the address field the same one: {same}')
 
         # ---------- screenshots, light and dark ----------
         SHOTS.mkdir(parents=True, exist_ok=True)
@@ -332,7 +426,7 @@ try:
 
         # ---------- the docs' code: sideways, with our own thin bar ----------
         wide = browser.new_context(viewport={'width': 1280, 'height': 800})
-        w = watch(wide.new_page(), 'docs wide'); w.goto(f'{HUB}/'); w.click('#run-server > button'); w.locator('#run-server-steps .code').wait_for()
+        w = watch(wide.new_page(), 'docs wide'); w.goto(f'{HUB}/'); w.click('#run-server > button'); w.locator('#run-server-steps .code').wait_for(); w.wait_for_timeout(700)
         check(w.evaluate("[...document.querySelectorAll('#run-server-steps .scroll-x-list')].every((e) => e.scrollWidth <= e.clientWidth)"), 'How to run my own server, wide: its code fits, nothing to scroll')
         tabs = w.eval_on_selector_all('#run-steps [role=tab]', 'els => els.map((e) => e.textContent)')
         w.evaluate("(e => e.scrollTo({ top: e.scrollHeight, behavior: 'instant' }))(document.querySelector('[data-scroller]'))"); w.wait_for_timeout(300)

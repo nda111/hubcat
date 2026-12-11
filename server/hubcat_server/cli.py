@@ -3,7 +3,8 @@
   name            hubcat (its data folder ~/.local/share/hubcat-server, its database hubcat.db, its pages' titles, hubcat.local)
   port            8070 (not 8080: tabcat 1.x's server is there on many computers)
   tailscale_port  10000 (the HTTPS port on the tailnet, beside the other apps' servers)
-  logo, icon      hubcat's own (brand/: made by the repository's brand/make.py from cat-network.svg)
+  logo, icon, preview   hubcat's own (brand/: made by the repository's brand/make.py from cat-network.svg); preview: what a link
+                  to the server shows in a chat app
   releases        nda111/hubcat, the package hubcat-server in its server/ folder (the admin page's updates)
 
 These come before corecat's own and after anything the person running it says (the command line, CORECAT_* in the
@@ -21,7 +22,8 @@ REPO, PACKAGE, SUBDIRECTORY = 'nda111/hubcat', 'hubcat-server', 'server'
 def defaults() -> dict:
     """hubcat's settings, for corecat.config.load(defaults=...) and corecat.cli.main(defaults=...)"""
     brand = files('hubcat_server') / 'brand'
-    return {'port': PORT, 'tailscale_port': TAILSCALE_PORT, 'logo': str(brand / 'hubcat.svg'), 'icon': str(brand / 'icon32.png')}
+    return {'port': PORT, 'tailscale_port': TAILSCALE_PORT, 'logo': str(brand / 'hubcat.svg'), 'icon': str(brand / 'icon32.png'),
+            'preview': str(brand / 'preview.png')}
 
 
 def product():

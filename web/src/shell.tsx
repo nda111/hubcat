@@ -3,6 +3,7 @@
 import './styles.css'
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { Button } from '@corecat/ui/components/button'
 import { ScrollArea, useScroller } from '@corecat/ui/components/scroll-area'
 import { ChoiceMenu } from '@corecat/ui/components/choice-menu'
@@ -16,9 +17,11 @@ type Here = 'home' | 'docs' | 'privacy' | 'account' | 'connect'
 
 /**
  * The header: stuck to the top (and stays there when the page is pulled past its end: data-stays, for scroll-feel), the page's
- * width end to end; a shadow under it once the page is scrolled down from its top.
+ * width end to end; a shadow under it once the page is scrolled down from its top. `lit` (the home page): at the very top it's
+ * see-through, with no line under it, the hero's shade showing behind it (styles.css); scrolled, it eases back to its own.
+ * The same from page to page, it stays put while the rest fades into the next page (styles.css: @view-transition).
  */
-function Header({ onHeight, children }: { onHeight: (px: number) => void; children: ReactNode }) {
+function Header({ lit, onHeight, children }: { lit?: boolean; onHeight: (px: number) => void; children: ReactNode }) {
   const scroller = useScroller()
   const [down, setDown] = useState(false)
   const box = useRef<HTMLElement>(null)
@@ -37,7 +40,7 @@ function Header({ onHeight, children }: { onHeight: (px: number) => void; childr
     return () => el.removeEventListener('scroll', seen)
   }, [scroller])
   return (
-    <header ref={box} data-stays data-down={down || undefined}
+    <header ref={box} data-stays data-down={down || undefined} data-lit={lit || undefined}
       className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur-md transition-shadow duration-200 data-down:shadow-[0_4px_16px_-6px_rgb(0_0_0/0.18)] dark:data-down:shadow-[0_4px_16px_-6px_rgb(0_0_0/0.6)]">
       {children}
     </header>
@@ -46,7 +49,8 @@ function Header({ onHeight, children }: { onHeight: (px: number) => void; childr
 
 /**
  * Where the page was scrolled to, kept as the browser keeps it for a page that scrolls itself: loaded again (reload, back, forward), it's
- * there again; come to by a link, it starts at the top. (It scrolls in a box here, which the browser doesn't keep.)
+ * there again; come to by a link, it starts at the top, or at the part its address names (#connection). (It scrolls in a box here,
+ * which the browser neither keeps nor scrolls to a part of.)
  */
 function KeepsPlace() {
   const scroller = useScroller()
@@ -58,6 +62,12 @@ function KeepsPlace() {
     const kept = Number(sessionStorage.getItem(key))
     // (once it's drawn: what's in it is as tall as it'll be)
     if ((how === 'reload' || how === 'back_forward') && kept > 0) requestAnimationFrame(() => el.scrollTo({ top: kept, behavior: 'instant' }))
+    // (come to a part of it, /#connection say, as /connected/ sends back to: there, as the browser would do in a page scrolling itself)
+    else if (location.hash.length > 1) {
+      const to = () => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: 'start', behavior: 'instant' })
+      requestAnimationFrame(to)
+      void document.fonts.ready.then(() => requestAnimationFrame(to))  // (and again once the fonts are in: what's above may be taller)
+    }
     let later = 0
     const keep = () => { try { sessionStorage.setItem(key, String(Math.round(el.scrollTop))) } catch { /* not kept */ } }
     const scrolled = () => { clearTimeout(later); later = window.setTimeout(keep, 150) }
@@ -83,9 +93,9 @@ function Shell({ here, title, tab, page }: { here: Here; title: () => string | n
   return (
     // (the whole page scrolls in a ScrollArea, as the other apps' pages do: with give at its ends, and their slim scrollbar)
     <ScrollArea className="h-dvh" label={t.brand} under={under}>
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col" style={{ '--head': `${under}px` } as React.CSSProperties}>
       <KeepsPlace />
-      <Header onHeight={setUnder}>
+      <Header lit={here === 'home'} onHeight={setUnder}>
         <div className="flex h-14 items-center gap-2 px-5 whitespace-nowrap sm:h-15 sm:px-8">
           <a href="/" className="flex min-w-0 items-center gap-2.5 text-foreground">
             <span className="logo size-9 shrink-0 sm:size-10" aria-hidden />
@@ -94,17 +104,19 @@ function Shell({ here, title, tab, page }: { here: Here; title: () => string | n
               <span className="hidden text-sm text-muted-foreground/80 sm:inline">CSW Studio</span>
             </span>
           </a>
+          {/* (its three take no focus, by Tab or by a click: the footer has the same pages) */}
           <nav className="ml-auto flex shrink-0 items-center gap-0.5">
             {nav.map(([k, href, label]) => (
               <Button key={k} asChild variant="ghost" size="sm"
                 className="hidden px-2.5 font-normal text-muted-foreground aria-[current=page]:text-foreground sm:inline-flex">
-                <a href={href} aria-current={here === k ? 'page' : undefined}><span data-w>{label}</span></a>
+                <a href={href} aria-current={here === k ? 'page' : undefined} tabIndex={-1} onMouseDown={(e) => e.preventDefault()}><span data-w>{label}</span></a>
               </Button>
             ))}
-            <ChoiceMenu fit side="bottom" label={t.language} value={choice}
+            <ChoiceMenu fit side="bottom" returnFocus={false} label={t.language} value={choice}
               options={[{ value: 'auto', label: t.languageAuto }, ...LANGS] as { value: LangChoice; label: string }[]} onChange={setLang}>
-              <Button variant="ghost" size="sm" className="gap-1.5 px-2 font-normal text-muted-foreground sm:px-2.5" aria-label={t.language}>
-                <LanguageIcon className="size-4" />
+              <Button variant="ghost" size="sm" className="gap-1.5 px-2 font-normal text-muted-foreground sm:px-2.5" aria-label={t.language}
+                tabIndex={-1} onMouseDown={(e) => e.preventDefault()}>
+                <LanguageIcon className="size-4" on={lang() === 'ko' ? 'ga' : 'a'} />
                 <span data-w className="hidden sm:inline">{LANGS.find((l) => l.value === lang())?.label}</span>
               </Button>
             </ChoiceMenu>
@@ -117,8 +129,10 @@ function Shell({ here, title, tab, page }: { here: Here; title: () => string | n
         )}
       </main>
       <footer className="border-t">
-        <div className={`${frame} flex flex-wrap justify-center gap-x-1.5 px-5 py-6 text-center text-xs text-muted-foreground/80`}>
-          <span>© 2026 Yu Geunhyeok</span>·
+        <div className={`${frame} flex flex-wrap justify-center gap-x-1.5 gap-y-1 px-5 py-6 text-center text-xs text-muted-foreground/80`}>
+          <span>© 2026 Yu Geunhyeok</span><span className="hidden sm:inline">·</span>
+          {/* (on a phone, the links on a line of their own) */}
+          <span aria-hidden className="basis-full sm:hidden" />
           <a href="/docs/" className={footLink}>{t.nav.docs}</a>·
           <a href="/privacy/" className={footLink}>{t.nav.privacy}</a>·
           <a href={SOURCE} className={footLink}>{t.nav.source}</a>·
@@ -138,5 +152,8 @@ function Shell({ here, title, tab, page }: { here: Here; title: () => string | n
 export function show(here: Here, title: () => string | null, page: () => ReactNode, tab?: () => string) {
   if (window.top !== window.self) return
   setApp('hubcat')
-  createRoot(document.getElementById('root')!).render(<StrictMode><Shell here={here} title={title} tab={tab} page={page} /></StrictMode>)
+  const root = createRoot(document.getElementById('root')!)
+  // (drawn at once, before the browser shows the page (its script blocks that: blocking="render"): come from another of the site's
+  // pages, the first frame is the page, for that page to fade into, not an empty one)
+  flushSync(() => root.render(<StrictMode><Shell here={here} title={title} tab={tab} page={page} /></StrictMode>))
 }
