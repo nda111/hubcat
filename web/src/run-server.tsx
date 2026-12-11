@@ -9,6 +9,7 @@ import { useScroller } from '@corecat/ui/components/scroll-area'
 import { t } from './i18n'
 import { download, IMAGE, INSTALLERS, PACKAGE, PORT, RELEASES, thisOs, WAYS, type Way } from './install'
 import { CodeBlock } from './code-block'
+import { Unfold } from './unfold'
 
 // The commands, line by line (kept out of the page's markup, whose indenting would get into them)
 const DOCKER = [`docker run -d --name hubcat --hostname hubcat \\`, `  --restart unless-stopped \\`, `  -p 127.0.0.1:${PORT}:${PORT} -v hubcat-data:/data \\`, `  ${IMAGE}`].join('\n')
@@ -106,57 +107,29 @@ export function RunServer() {
   )
 }
 
-/**
- * "How to run my own server", folded until asked for. Its height goes between 0 and what's in it, measured (not motion's 'auto': folded
- * again before it's all open, that one snaps to nothing for a frame, and the page jumps up with it); what's in it is taken away once
- * it's folded.
- */
+/** "How to run my own server", folded until asked for (Unfold). Opening, the page goes down with it, to its end once it's all open. */
 export function RunServerFold() {
   const [open, setOpen] = useState(false)
-  const [there, setThere] = useState(false)  // what's in it, in the page (while open, and while folding)
-  const [tall, setTall] = useState(0)
-  const [settled, setSettled] = useState(false)  // all open: from then on it's as tall as what's in it at once (that animates itself)
-  const opened = useRef(false)  // (read while it moves: what the last drawing said)
-  opened.current = open
-  const steps = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null)
   const scroller = useScroller()
-  // (how tall what's in it is: at once when it comes, before it's drawn, then as it changes: another way chosen, another language)
-  useLayoutEffect(() => {
-    if (!there || !inner.current) return
-    setTall(inner.current.offsetHeight)
-    const sized = new ResizeObserver(() => setTall(inner.current!.offsetHeight))
-    sized.observe(inner.current)
-    return () => sized.disconnect()
-  }, [there])
   /** Opening: from where the page was to where its end will be, by how much of the steps shows now */
   const going = useRef<{ from: number; to: number } | null>(null)
-  const follow = () => {
-    const box = steps.current, page = scroller.current
-    if (!opened.current || !box || !inner.current || !page) return
-    const full = inner.current.offsetHeight, now = box.offsetHeight
+  const follow = (now: number, full: number) => {
+    const page = scroller.current
+    if (!open || !page || !full) return
     going.current ??= { from: page.scrollTop, to: page.scrollHeight - now + full - page.clientHeight }
     const { from, to } = going.current
     page.scrollTo({ top: Math.max(from, from + (to - from) * Math.min(1, now / full)), behavior: 'instant' })
   }
-  const toggle = () => {
-    going.current = null
-    setSettled(false)
-    if (!open) setThere(true)
-    setOpen(!open)
-  }
   return (
     <div className="border" id="run-server">
-      <button type="button" aria-expanded={open} aria-controls="run-server-steps" onClick={toggle}
+      <button type="button" aria-expanded={open} aria-controls="run-server-steps" onClick={() => { going.current = null; setOpen(!open) }}
         className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left font-medium transition-colors duration-150 hover:bg-card focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 outline-none">
         <span data-w>{t.runOwn}</span>
         <ChevronDown aria-hidden className={`size-4 text-muted-foreground transition-transform duration-200 ease-(--ease-out-soft) ${open ? 'rotate-180' : ''}`} />
       </button>
-      <motion.div ref={steps} className="overflow-hidden" initial={false} style={{ height: 0, opacity: 0 }}
-        animate={{ height: open ? tall : 0, opacity: open ? 1 : 0 }} transition={settled ? { duration: 0 } : transitions.base}
-        // (opening: the page goes down with it, as far as it's opened, to its end once it's all open: it's at the bottom of the app list)
-        onUpdate={() => follow()} onAnimationComplete={() => { going.current = null; if (opened.current) setSettled(true); else setThere(false) }}>
-        {there && <div ref={inner} id="run-server-steps" inert={!open} className="prose border-t px-5 pt-4 pb-5"><RunServer /></div>}
-      </motion.div>
+      <Unfold open={open} onUpdate={follow} onSettled={() => { going.current = null }}>
+        <div id="run-server-steps" inert={!open} className="prose border-t px-5 pt-4 pb-5"><RunServer /></div>
+      </Unfold>
     </div>
   )
 }

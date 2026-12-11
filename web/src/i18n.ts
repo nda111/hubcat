@@ -63,6 +63,10 @@ const en = {
   httpsOnly: 'The address must start with https:// (http:// only for this computer).',
   badAddress: 'That is not an address.',
   localNetwork: 'If the server is on your home network or your tailnet, your browser may ask to let this page reach local devices. Allow it.',
+  replaceTitle: 'Connect another server?',
+  replaceText: (now: string, who: string, next: string) => `This browser is connected to ${now} as ${who}. Connecting ${next} disconnects it, for every app in this browser.`,
+  replaceGo: 'Connect anyway',
+  cancel: 'Cancel',
   alreadyConnected: (server: string, who: string) => `Connected now to ${server} as ${who}. Connecting another server replaces it.`,
 
   connectingTitle: 'Connecting…',
@@ -147,6 +151,10 @@ const ko: Strings = {
   httpsOnly: '주소는 https://로 시작해야 합니다(http://는 이 컴퓨터만).',
   badAddress: '주소가 아닙니다.',
   localNetwork: '서버가 집 네트워크나 tailnet에 있으면, 브라우저가 이 페이지에 로컬 기기 접근을 허락할지 물을 수 있습니다. 허락해 주세요.',
+  replaceTitle: '다른 서버를 연결할까요?',
+  replaceText: (now, who, next) => `이 브라우저는 지금 ${now}에 ${who}(으)로 연결되어 있습니다. ${next}을(를) 연결하면 이 브라우저의 모든 앱에서 기존 연결이 끊어집니다.`,
+  replaceGo: '그래도 연결',
+  cancel: '취소',
   alreadyConnected: (server, who) => `지금 ${server}에 ${who}(으)로 연결되어 있습니다. 다른 서버를 연결하면 바뀝니다.`,
 
   connectingTitle: '연결하는 중…',

@@ -58,13 +58,14 @@ uvicorn.run(create_app(C.load({DATA!r}, port={SERVER}, hub_origins='{HUB}', name
 
 
 def launch(p):
-    """Chromium with ThirdPartyStoragePartitioning as a real Chrome has it (Playwright's default list without that one)."""
+    """Chromium with ThirdPartyStoragePartitioning and the back-forward cache as a real Chrome has them (Playwright turns them off)."""
     probe = p.chromium.launch(executable_path=str(CHROME))
     page = probe.new_page(); page.goto('chrome://version')
     flag = next(a for a in page.locator('#command_line').text_content().split() if a.startswith('--disable-features='))
     probe.close()
     kept = [f for f in flag.split('=', 1)[1].split(',') if f != 'ThirdPartyStoragePartitioning']
-    return p.chromium.launch(executable_path=str(CHROME), ignore_default_args=[flag], args=['--disable-features=' + ','.join(kept)])
+    # (and the back-forward cache on, as in a real Chrome: Playwright turns that off too, --disable-back-forward-cache)
+    return p.chromium.launch(executable_path=str(CHROME), ignore_default_args=[flag, '--disable-back-forward-cache'], args=['--disable-features=' + ','.join(kept)])
 
 
 problems = []
@@ -247,6 +248,40 @@ try:
         P.wait_for_url(f'{HUB}/', timeout=10000)
         check(P.url == f'{HUB}/', f'after connecting: to the app list, not to evil.example ({P.url})')
 
+        # ---------- to the server's sign-in and Back: not still "looking" (the browser shows the page as it was left), and connected as it is ----------
+        P.goto(f'{HUB}/'); P.wait_for_selector('#connection #server')
+        P.evaluate('window.__left = 1')
+        P.fill('#connection #server', SRV); P.click('#connection button[type=submit]')
+        P.wait_for_url(f'{SRV}/**')
+        P.go_back(wait_until='commit'); P.wait_for_selector('#connection #state')  # (kept by the browser: no load again)
+        P.wait_for_timeout(500)
+        kept = P.evaluate('window.__left === 1')
+        msg = P.locator('#connection #msg').text_content()
+        check(kept and 'Looking' not in msg and SRV in P.locator('#connection #state').text_content(),
+              f'Back from the server\'s sign-in: not still looking, and it says what\'s connected (page kept by the browser: {kept}; message: {msg!r})')
+
+        # ---------- turned down on the server (Cancel there): straight back to the start, nothing said ----------
+        P.goto(f'{HUB}/'); P.wait_for_selector('#connection #server')
+        P.fill('#connection #server', SRV); P.click('#connection button[type=submit]')
+        P.wait_for_url(f'{SRV}/connect?**'); P.wait_for_selector('#no', state='visible'); P.click('#no')
+        P.wait_for_url(f'{HUB}/', timeout=10000); P.wait_for_selector('#connection #state')
+        check(P.url == f'{HUB}/' and 'Not connected' not in P.locator('main').text_content(), f'Cancel on the server: back at the start, no "not connected" ({P.url})')
+
+        # ---------- connected, and another server asked for: warned first that this one is let go (the same one again: not asked, as above) ----------
+        other = f'http://localhost:{SERVER}'  # (the same server, but another origin: to the browser, another server)
+        P.fill('#connection #server', other); P.click('#connection button[type=submit]')
+        P.locator('#replace').wait_for()
+        said = P.locator('#replace').text_content()
+        P.get_by_role('button', name='Cancel').click()
+        P.locator('#replace').wait_for(state='detached')
+        stayed = P.url.startswith(HUB) and SRV in P.locator('#connection #state').text_content()
+        P.click('#connection button[type=submit]'); P.locator('#replace').wait_for()
+        P.get_by_role('button', name='Connect anyway').click()
+        P.wait_for_url(f'{other}/**')
+        check(SRV in said and 'boss' in said and other in said and 'disconnects' in said and stayed,
+              f'another server while connected: asked first, what goes and what comes ({said!r}); Cancel stays; Connect anyway goes on')
+        P.goto(f'{HUB}/'); P.wait_for_selector('#connection #state')
+
         # ---------- /connected that this browser didn't start ----------
         P.goto(f'{HUB}/connected/?code=abc&state=nope')
         P.wait_for_selector('#connected[data-state=failed]')
@@ -259,6 +294,22 @@ try:
         P.click('#disconnect')
         P.locator('#state', has_text='Disconnected').wait_for()
         check(until(lambda: A.evaluate('t.hub.state.server') is None, 8), "disconnected: the app's page not connected any more, at once")
+
+        # ---------- disconnecting on the app list: what's connected fades and folds away, the rest slides up, the page with it ----------
+        P.goto(f'{HUB}/'); P.wait_for_selector('#connection #server')
+        P.get_by_role('button', name=SRV).click()  # (a recent server: connected again)
+        sign_in_and_allow(P, first=False)
+        P.wait_for_url(f'{HUB}/**'); P.locator('#connection #disconnect').wait_for()
+        P.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 1e6, behavior: 'instant' })"); P.wait_for_timeout(1200)
+        P.evaluate("document.querySelector('#connection #server').dataset.same = '1'")
+        P.click('#connection #disconnect')
+        tops = []
+        for _ in range(10):
+            tops.append(P.evaluate("document.querySelector('[data-scroller]').scrollTop")); P.wait_for_timeout(25)
+        P.locator('#state', has_text='Disconnected').wait_for()
+        steps = [round(a - b) for a, b in zip(tops, tops[1:])]
+        same = P.evaluate("document.querySelector('#connection #server').dataset.same === '1'")
+        check(same and tops[0] - tops[-1] > 40 and max(steps) < 120, f'disconnected: it folds away and the rest comes up, the page with it a little at a time (steps {steps}; the address field the same one: {same})')
 
         # ---------- screenshots, light and dark ----------
         SHOTS.mkdir(parents=True, exist_ok=True)

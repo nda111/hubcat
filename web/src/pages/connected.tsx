@@ -19,6 +19,8 @@ function Connected() {
       setTimeout(() => location.replace(to), 900)
     }, (e: unknown) => {
       const reason = e instanceof ConnectError ? e.reason : 'server'
+      // (turned down on the server by the person connecting (Cancel there): nothing went wrong, so nothing to say: back to the start)
+      if (reason === 'denied') return location.replace('/')
       setSeen({ kind: 'failed', why: t.failed[reason], detail: reason === 'server' && e instanceof Error ? e.message : undefined })
     })
   }, [])
