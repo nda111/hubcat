@@ -8,6 +8,7 @@ hubcat's own (cat-network.svg, cats joined up) for the product: the server's pag
   web/public/icons/app-192.png, app-512.png, app-maskable-512.png   an installed hub
   web/public/apps/<app>.png             each app's own icon (192), copied from its repository beside this one, for the app list
   brand/hubcat.svg                       hubcat's, cut to its bounds, black: the server's pages (hubcat-server --logo); also web/public/hubcat.svg
+  brand/hubcat-dark.svg                  the same in white, for the README in a dark theme
   brand/hubcat/icon32.png, app-192.png, app-512.png, app-maskable-512.png   hubcat's icons: the server's tab (--icon), installers
   server/hubcat_server/brand/hubcat.svg, icon32.png   the same two, in the server package (its pages' logo and tab icon)
   web/public/corecat.svg                 corecat's (corecat/brand/corecat.svg), cut to its bounds: "Build your own"
@@ -71,6 +72,8 @@ def main():
                   cut(page, CORECAT_RAW.read_text(), HUBCAT / 'web/public/corecat.svg', 'corecat')]:
             print(f)
         shutil.copy(HUBCAT / 'brand/hubcat.svg', HUBCAT / 'web/public/hubcat.svg')
+        # (the README's, on GitHub in a dark theme: the same, white)
+        (HUBCAT / 'brand/hubcat-dark.svg').write_text((HUBCAT / 'brand/hubcat.svg').read_text().replace('#000', '#fff'))
         (HUBCAT / 'server/hubcat_server/brand').mkdir(parents=True, exist_ok=True)
         shutil.copy(HUBCAT / 'brand/hubcat.svg', HUBCAT / 'server/hubcat_server/brand/hubcat.svg')
         for f in icons.make(one_colour(HUBCAT_RAW.read_text()), '#000', app_dir=HUBCAT / 'brand/hubcat', page=page):
