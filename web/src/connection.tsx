@@ -102,7 +102,7 @@ function ConnectForm({ back, now }: { back: string; now: Connected }) {
             {recent().filter((s) => s !== now?.server).map((s) => (
               <li key={s}>
                 <Button type="button" variant="ghost" disabled={busy} onClick={() => { setAddress(s); void go(s) }}
-                  className="w-full justify-start font-normal"><Server aria-hidden className="text-muted-foreground" /><span data-w>{s}</span></Button>
+                  className="w-full justify-start font-normal"><Server aria-hidden className="text-muted-foreground" />{/* (its box cut to the letters, cap to baseline: the icon in line with what shows) */}<span data-w className="[text-box:trim-both_cap_alphabetic]">{s}</span></Button>
               </li>
             ))}
           </ul>

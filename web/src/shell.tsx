@@ -90,6 +90,8 @@ function Shell({ here, title, tab, page }: { here: Here; title: () => string | n
   const frame = 'mx-auto w-full max-w-6xl'
   /** the header's height: the scrollbar runs below it, not over it */
   const [under, setUnder] = useState(0)
+  // (the language menu, opened by a click: closed, its button keeps no focus; by the keyboard, it gets it back)
+  const [byPointer, setByPointer] = useState(false)
   return (
     // (the whole page scrolls in a ScrollArea, as the other apps' pages do: with give at its ends, and their slim scrollbar)
     <ScrollArea className="h-dvh" label={t.brand} under={under}>
@@ -104,18 +106,19 @@ function Shell({ here, title, tab, page }: { here: Here; title: () => string | n
               <span className="hidden text-sm text-muted-foreground/80 sm:inline">CSW Studio</span>
             </span>
           </a>
-          {/* (its three take no focus, by Tab or by a click: the footer has the same pages) */}
+          {/* (its three are reached by Tab, but take no focus from a click: none left on them after, nor on the language once its menu,
+              opened so, is closed) */}
           <nav className="ml-auto flex shrink-0 items-center gap-0.5">
             {nav.map(([k, href, label]) => (
               <Button key={k} asChild variant="ghost" size="sm"
                 className="hidden px-2.5 font-normal text-muted-foreground aria-[current=page]:text-foreground sm:inline-flex">
-                <a href={href} aria-current={here === k ? 'page' : undefined} tabIndex={-1} onMouseDown={(e) => e.preventDefault()}><span data-w>{label}</span></a>
+                <a href={href} aria-current={here === k ? 'page' : undefined} onMouseDown={(e) => e.preventDefault()}><span data-w>{label}</span></a>
               </Button>
             ))}
-            <ChoiceMenu fit side="bottom" returnFocus={false} label={t.language} value={choice}
+            <ChoiceMenu fit side="bottom" returnFocus={!byPointer} label={t.language} value={choice}
               options={[{ value: 'auto', label: t.languageAuto }, ...LANGS] as { value: LangChoice; label: string }[]} onChange={setLang}>
               <Button variant="ghost" size="sm" className="gap-1.5 px-2 font-normal text-muted-foreground sm:px-2.5" aria-label={t.language}
-                tabIndex={-1} onMouseDown={(e) => e.preventDefault()}>
+                onPointerDown={() => setByPointer(true)} onKeyDown={() => setByPointer(false)} onMouseDown={(e) => e.preventDefault()}>
                 <LanguageIcon className="size-4" on={lang() === 'ko' ? 'ga' : 'a'} />
                 <span data-w className="hidden sm:inline">{LANGS.find((l) => l.value === lang())?.label}</span>
               </Button>
