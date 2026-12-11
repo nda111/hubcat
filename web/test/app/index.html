@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>test app</title></head>
+  <body>
+    <p id="me"></p>
+    <script type="module">
+      // An app's page stand-in (only in --mode test builds, at http://<app>.csw.localhost:<port>/test/app/): the hub put in, driven by
+      // test/e2e.py through window.t.
+      import { hub } from '@corecat/client'
+      document.getElementById('me').textContent = location.hostname.split('.')[0]
+      window.t = { hub, ready: () => hub.ready({ hub: `http://hub.csw.localhost:${location.port}`, wait: 3000 }) }
+      window.dispatchEvent(new Event('t'))
+    </script>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "name": "@hubcat/web",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build -c vite.hub.config.ts",
+    "build:test": "vite build --mode test && vite build -c vite.hub.config.ts --mode test",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build:test && cd .. && uv run python web/test/e2e.py"
+  },
+  "dependencies": {
+    "@corecat/client": "file:../../corecat/client",
+    "@corecat/ui": "file:../../corecat/ui",
+    "lucide-react": "^1.88.0",
+    "motion": "^15.0.1",
+    "radix-ui": "^1.8.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sonner": "^2.0.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

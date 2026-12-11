@@ -1,0 +1,69 @@
+@import "@corecat/ui/styles.css";
+
+/* lines broken where they read well: no word left alone on the last line, and Korean words kept whole */
+:root { text-wrap: pretty; }
+:lang(ko) { word-break: keep-all; }
+/* no theme: the hub's own ink (black, white in the dark) */
+
+.logo {
+  display: inline-block;
+  background: currentColor;
+  mask: url(/logo.svg) center / contain no-repeat;
+}
+/* another one-colour logo (corecat's, hubcat's), in the page's colour: --mark is its url */
+.mark { display: inline-block; background: currentColor; mask: var(--mark) center / contain no-repeat; }
+
+/* each app's colour, as its theme has it (@corecat/ui/themes/<app>.css) */
+.app-tabcat { --app: light-dark(#7c3aed, #a78bfa); }
+.app-pdfcat { --app: light-dark(#d31510, #ff6f61); }
+.app-bibcat { --app: light-dark(#17703a, #6cc98f); }
+
+.prose h2 { font-size: 1.15rem; font-weight: 600; margin: 2rem 0 .6rem; }
+.prose h3 { font-weight: 600; margin: 1.2rem 0 .4rem; }
+.prose p, .prose ul, .prose ol { margin: .5rem 0; line-height: 1.65; }
+.prose ul { list-style: disc; padding-left: 1.3rem; }
+.prose ol { list-style: decimal; padding-left: 1.3rem; }
+.prose a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.prose code { font-size: .9em; background: var(--muted); padding: .1em .35em; border-radius: var(--radius-sm); }
+.prose .code { background: var(--muted); border-radius: var(--radius-md); margin: .6rem 0; overflow: hidden; }
+.prose pre { padding: .8rem 1rem; font-size: .85rem; width: max-content; min-width: 100%; }
+.prose pre code { background: none; padding: 0; }
+
+/* The page scrolls in a ScrollArea (shell.tsx), not the window: no browser scroll bar, so a long page (privacy) is as wide as a short one */
+html, body { height: 100%; overflow: hidden; }
+/* (the hero's buttons to a section below: slid down to it) */
+@media (prefers-reduced-motion: no-preference) { [data-scroller] { scroll-behavior: smooth; } }
+
+/* small labels (where an app works) */
+.label { font-size: 12px; line-height: 1.4; }
+/* cells ruled by hairlines: a grid whose gaps show the border colour */
+.ruled { display: grid; gap: 1px; background: var(--border); }
+.ruled > * { background: var(--background); }
+
+/* ScrollX (scroll-x.tsx): the browser's bar hidden, a thin one of our own along the bottom, as .corecat-thumb is along the side */
+.scroll-x-list { scrollbar-width: none; }
+.scroll-x-list::-webkit-scrollbar { display: none; }
+.thumb-x { position: absolute; left: 0; bottom: 0; height: 12px; padding: 3px 0; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity .3s; touch-action: none; }
+.thumb-x[data-shown] { opacity: 1; pointer-events: auto; transition-duration: .15s; }
+.thumb-x > div { width: 100%; height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--muted-foreground) 40%, transparent); transition: height .2s ease-out, background-color .2s ease-out; }
+.thumb-x:hover > div, .thumb-x[data-held] > div { height: 6px; background: color-mix(in srgb, var(--primary) 60%, transparent); }
+
+/* Another language (corecat's changeSmoothly marks the page .changes-smoothly while it goes): text and icons fade from the old to the
+   new on their own and slide to where they now are; the boxes they're in (buttons, fields, tags, cards) only change shape, from the
+   old size and place to the new, without fading. Only those in sight when it changes (i18n.ts marks them [data-seen]). */
+@supports (view-transition-name: match-element) {
+  .changes-smoothly :is(h2, h3, main p > span.block, main p:not(:has(> span.block)), label, dt, dd, footer a, footer span,
+    [data-app] > span:not([data-works]), [data-build] > span:not(.mark), .prose :is(p, li, pre), [data-w], main img,
+    :is(button, a) > svg)[data-seen] {
+    view-transition-name: match-element; view-transition-class: words;
+  }
+  .changes-smoothly :is([data-slot=button], [data-slot=input], main button, .label, #run-server, dl#state, [data-app], [data-build], .mark)[data-seen] {
+    view-transition-name: match-element; view-transition-class: box;
+  }
+  .changes-smoothly .text-center p[data-seen] { view-transition-class: words middle; }
+  /* (the hero's heading: no piece of its own, so it only fades where it is, with the page) */
+}
+::view-transition-old(.middle), ::view-transition-new(.middle) { object-position: center; }
+/* (a box: the new one, stretched from the old shape to its own; nothing faded) */
+::view-transition-old(.box) { animation: none; opacity: 0; }
+::view-transition-new(.box) { animation: none; width: 100%; height: 100%; object-fit: fill; }

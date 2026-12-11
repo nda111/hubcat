@@ -1,0 +1,16 @@
+# The development environment for the site in web/ (nothing here is shipped): `uv sync` puts Node.js, npm and Playwright (the site's
+# checks and screenshots, brand/make.py) in .venv. proto/ is a uv project of its own.
+[project]
+name = "hubcat-dev"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "nodejs-wheel>=24,<25",
+    "playwright",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,108 @@
+// Every page of the site but the hub's iframe: the header (logo, pages, language), the page, the footer. Drawn anew when the language
+// changes (what was there fading into the new: i18n.ts).
+import './styles.css'
+import { StrictMode, useEffect, useState, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Button } from '@corecat/ui/components/button'
+import { ScrollArea, useScroller } from '@corecat/ui/components/scroll-area'
+import { ChoiceMenu } from '@corecat/ui/components/choice-menu'
+import { setApp } from '@corecat/ui/lib/app'
+import { LANGS, lang, setLang, t, useLang, type LangChoice } from './i18n'
+import { LanguageIcon } from './icons'
+
+const SOURCE = 'https://github.com/nda111/hubcat'
+const LICENSE = `${SOURCE}/blob/main/LICENSE`
+type Here = 'home' | 'docs' | 'privacy' | 'account' | 'connect'
+
+/**
+ * The header: stuck to the top (and stays there when the page is pulled past its end: data-stays, for scroll-feel), the page's
+ * width end to end; a shadow under it once the page is scrolled down from its top.
+ */
+function Header({ children }: { children: ReactNode }) {
+  const scroller = useScroller()
+  const [down, setDown] = useState(false)
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const seen = () => setDown(el.scrollTop > 0)
+    seen()
+    el.addEventListener('scroll', seen, { passive: true })
+    return () => el.removeEventListener('scroll', seen)
+  }, [scroller])
+  return (
+    <header data-stays data-down={down || undefined}
+      className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur-md transition-shadow duration-200 data-down:shadow-[0_4px_16px_-6px_rgb(0_0_0/0.18)] dark:data-down:shadow-[0_4px_16px_-6px_rgb(0_0_0/0.6)]">
+      {children}
+    </header>
+  )
+}
+
+function Shell({ here, title, tab, page }: { here: Here; title: () => string | null; tab?: () => string; page: () => ReactNode }) {
+  const choice = useLang()
+  const named = title()
+  const tabTitle = tab ? tab() : named ? `${named} · ${t.brand}` : t.brand
+  useEffect(() => { document.title = tabTitle }, [tabTitle])
+  // (the keys scroll the page from the start, as the browser's own would)
+  useEffect(() => { document.querySelector<HTMLElement>('[data-scroller]')?.focus({ preventScroll: true }) }, [])
+  const nav: [Here, string, string][] = [['docs', '/docs/', t.nav.docs], ['privacy', '/privacy/', t.nav.privacy]]
+  const footLink = 'hover:text-foreground underline-offset-2 hover:underline'
+  const frame = 'mx-auto w-full max-w-6xl'
+  return (
+    // (the whole page scrolls in a ScrollArea, as the other apps' pages do: with give at its ends, and their slim scrollbar)
+    <ScrollArea className="h-dvh" label={t.brand}>
+    <div className="flex flex-1 flex-col">
+      <Header>
+        <div className="flex h-14 items-center gap-2 px-5 whitespace-nowrap sm:h-15 sm:px-8">
+          <a href="/" className="flex min-w-0 items-center gap-2.5 text-foreground">
+            <span className="logo size-9 shrink-0 sm:size-10" aria-hidden />
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="truncate text-lg font-bold tracking-tight sm:text-xl">{t.brand}</span>
+              <span className="hidden text-sm text-muted-foreground/80 sm:inline">CSW Studio</span>
+            </span>
+          </a>
+          <nav className="ml-auto flex shrink-0 items-center gap-0.5">
+            {nav.map(([k, href, label]) => (
+              <Button key={k} asChild variant="ghost" size="sm"
+                className="hidden px-2.5 font-normal text-muted-foreground aria-[current=page]:text-foreground sm:inline-flex">
+                <a href={href} aria-current={here === k ? 'page' : undefined}><span data-w>{label}</span></a>
+              </Button>
+            ))}
+            <ChoiceMenu fit side="bottom" label={t.language} value={choice}
+              options={[{ value: 'auto', label: t.languageAuto }, ...LANGS] as { value: LangChoice; label: string }[]} onChange={setLang}>
+              <Button variant="ghost" size="sm" className="gap-1.5 px-2 font-normal text-muted-foreground sm:px-2.5" aria-label={t.language}>
+                <LanguageIcon className="size-4" />
+                <span data-w className="hidden sm:inline">{LANGS.find((l) => l.value === lang())?.label}</span>
+              </Button>
+            </ChoiceMenu>
+          </nav>
+        </div>
+      </Header>
+      <main className={`${frame} flex-1`}>
+        {here === 'home' ? page() : (
+          <div className="px-5 py-10 sm:px-10">{page()}</div>
+        )}
+      </main>
+      <footer className="border-t">
+        <div className={`${frame} flex flex-wrap justify-center gap-x-1.5 px-5 py-6 text-center text-xs text-muted-foreground/80`}>
+          <span>© 2026 Yu Geunhyeok</span>·
+          <a href="/docs/" className={footLink}>{t.nav.docs}</a>·
+          <a href="/privacy/" className={footLink}>{t.nav.privacy}</a>·
+          <a href={SOURCE} className={footLink}>{t.nav.source}</a>·
+          <a href={LICENSE} className={footLink}>AGPL-3.0</a>
+        </div>
+      </footer>
+    </div>
+    </ScrollArea>
+  )
+}
+
+/**
+ * Show a page: `page` draws it (again, in another language), `title` names it (null: the app list); the tab says that and the site's
+ * name, or `tab` (the privacy page's, as the apps have it: "pdfcat Privacy Statement"). Not inside another site's frame
+ * (a <meta> CSP can't say frame-ancestors): then nothing is shown.
+ */
+export function show(here: Here, title: () => string | null, page: () => ReactNode, tab?: () => string) {
+  if (window.top !== window.self) return
+  setApp('hubcat')
+  createRoot(document.getElementById('root')!).render(<StrictMode><Shell here={here} title={title} tab={tab} page={page} /></StrictMode>)
+}

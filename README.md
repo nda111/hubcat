@@ -1,7 +1,28 @@
 # hubcat
 
-The CSW Studio hub: one common server that holds every app as a plugin, and the static hub at
-[hubcat.ghyeok.com](https://hubcat.ghyeok.com). Work in progress.
+The CSW Studio hub: one common server that holds every app as a plugin, and the static site at
+[hubcat.ghyeok.com](https://hubcat.ghyeok.com). Work in progress. AGPL-3.0-only.
 
-Right now this repository only holds `proto/`, a throwaway prototype that checks the browser
-assumptions the hub depends on. See [proto/README.md](proto/README.md).
+| Folder | What |
+|---|---|
+| `web/` | hubcat.ghyeok.com: the app list, `/connect`, `/connected`, `/account`, `/privacy`, `/docs` (React, `@corecat/ui`), and `/hub/`, the iframe every app page puts in (`@corecat/client/hub` only, built apart) |
+| `brand/` | `make.py` makes the logos and icons: CSW Studio's (`CSW-Studio-v2.svg` → `logo.svg`, the site's), hubcat's own (`cat-network.svg` → `hubcat.svg` and `hubcat/` icons: the server's pages, installers, image), and corecat's for the site (from `../corecat/brand`) |
+| `proto/` | The throwaway hub prototype (step 1), until the site is deployed. See [proto/README.md](proto/README.md) |
+
+## Working on it
+
+corecat's folder sits beside this one (`../corecat`): the site takes `@corecat/ui` and `@corecat/client` from there.
+
+```sh
+uv sync                        # Node.js, npm and Playwright, in .venv
+export PATH=$PWD/.venv/bin:$PATH
+npm install
+npm run dev                    # http://localhost:8780
+npm run typecheck
+npm run build                  # web/dist: the site, with /hub/ built apart
+npm run test:web               # web/test/e2e.py: the site in Chromium against a corecat server (screenshots to .claude/shots/)
+uv run python brand/make.py    # the logo and icons again
+```
+
+The pages carry their Content-Security-Policy as a `<meta>` when built (GitHub Pages sets no headers). A `<meta>` can't say
+`frame-ancestors`: `/hub/` answers only the apps' own origins, and the other pages show nothing inside a frame.

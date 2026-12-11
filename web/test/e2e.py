@@ -1,0 +1,281 @@
+"""The site (hubcat.ghyeok.com) in Chromium, against a corecat server: the pages, both languages, connecting from an app page through
+/connect and the server's sign-in back to the app, a back address that isn't an app's, wrong addresses, /account and disconnecting,
+a /connected that isn't this browser's; and screenshots of each page, light and dark (to .claude/shots/, outside git).
+
+The test build (npm run build:test: dist-test) is served from one port at several *.csw.localhost names, each its own origin and all
+one site, as *.ghyeok.com are: hub.* is the site, pdfcat.* the app stand-in (test/app/). Storage partitioning on, as in a real Chrome.
+
+Run from hubcat/: npm run test:web   (the server from corecat's server/ uv environment, beside this repository)"""
+import json, os, pathlib, subprocess, sys, tempfile, time, urllib.request
+from playwright.sync_api import sync_playwright
+
+HERE = pathlib.Path(__file__).resolve().parent
+HUBCAT = HERE.parents[1]
+CORECAT = HUBCAT.parent / 'corecat'
+STATIC, SERVER = 8786, 8787
+SITE = 'csw.localhost'
+HUB = f'http://hub.{SITE}:{STATIC}'
+APP = f'http://pdfcat.{SITE}:{STATIC}/test/app/'
+SRV = f'http://127.0.0.1:{SERVER}'
+CHROME = pathlib.Path.home() / '.cache/ms-playwright/chromium-1255/chrome-linux64/chrome'
+SHOTS = HUBCAT / '.claude/shots'
+failed = []
+
+
+def check(cond, msg):
+    print(('PASS ' if cond else 'FAIL ') + msg, flush=True)
+    if not cond:
+        failed.append(msg)
+
+
+def until(fn, wait=10.0, every=.2):
+    end = time.time() + wait
+    while time.time() < end:
+        try:
+            got = fn()
+            if got:
+                return got
+        except Exception:
+            pass
+        time.sleep(every)
+    return fn()
+
+
+DATA = tempfile.mkdtemp()
+SERVE = f"""
+import sys; sys.path.insert(0, 'tests')
+from plugins import tabcat_like, bibcat_like
+from corecat import App, config as C
+from corecat.server import create_app
+import uvicorn
+pdfcat = App(name='pdfcat', version='2.0.0.dev0', caps=['open'])
+uvicorn.run(create_app(C.load({DATA!r}, port={SERVER}, hub_origins='{HUB}'), apps=[tabcat_like.app, bibcat_like.app, pdfcat]), port={SERVER}, log_level='warning')
+"""
+
+
+def launch(p):
+    """Chromium with ThirdPartyStoragePartitioning as a real Chrome has it (Playwright's default list without that one)."""
+    probe = p.chromium.launch(executable_path=str(CHROME))
+    page = probe.new_page(); page.goto('chrome://version')
+    flag = next(a for a in page.locator('#command_line').text_content().split() if a.startswith('--disable-features='))
+    probe.close()
+    kept = [f for f in flag.split('=', 1)[1].split(',') if f != 'ThirdPartyStoragePartitioning']
+    return p.chromium.launch(executable_path=str(CHROME), ignore_default_args=[flag], args=['--disable-features=' + ','.join(kept)])
+
+
+problems = []
+
+
+def watch(page, name):
+    """Errors on a page, and anything the CSP refused, gathered"""
+    page.on('pageerror', lambda e: problems.append(f'{name}: {e}'))
+    page.on('console', lambda m: problems.append(f'{name}: {m.text}') if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+    return page
+
+
+def app_page(ctx):
+    page = watch(ctx.new_page(), 'app')
+    page.goto(APP)
+    page.wait_for_function('!!window.t')
+    return page
+
+
+def whole(page, path):
+    """The whole page in one picture: it scrolls in a box, not the window, so the window is made as tall as it for a moment"""
+    size = page.viewport_size
+    tall = page.evaluate("document.querySelector('[data-scroll-content]').offsetHeight")
+    page.set_viewport_size({'width': size['width'], 'height': tall}); page.wait_for_timeout(150)
+    page.screenshot(path=path)
+    page.set_viewport_size(size)
+
+
+def sign_in_and_allow(page, first=True):
+    page.wait_for_url(f'{SRV}/**')
+    if first:
+        page.wait_for_selector('#username', state='visible')
+        page.fill('#username', 'boss'); page.fill('#password', 'correct horse'); page.keyboard.press('Enter')
+    page.wait_for_url(f'{SRV}/connect?**')
+    page.wait_for_selector('#go', state='visible'); page.click('#go')
+
+
+static = subprocess.Popen([sys.executable, '-m', 'http.server', str(STATIC), '--bind', '127.0.0.1'], cwd=HERE.parent / 'dist-test',
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+server = subprocess.Popen(['uv', 'run', 'python', '-c', SERVE], cwd=CORECAT / 'server',
+                          env={**os.environ, 'CORECAT_NO_UPDATES': '1', 'CORECAT_NO_MDNS': '1', 'CORECAT_NO_TAILSCALE': '1'})
+try:
+    until(lambda: urllib.request.urlopen(f'{SRV}/api/core/server').status == 200, 30)
+    urllib.request.urlopen(urllib.request.Request(f'{SRV}/api/core/setup', data=json.dumps({'username': 'boss', 'password': 'correct horse'}).encode(),
+                                                  headers={'Content-Type': 'application/json'}))
+    with sync_playwright() as p:
+        browser = launch(p)
+        ctx = browser.new_context(locale='en-US')
+
+        # ---------- the app list ----------
+        home = watch(ctx.new_page(), 'home')
+        home.goto(f'{HUB}/')
+        home.wait_for_selector('[data-app]')
+        links = home.eval_on_selector_all('[data-app]', 'els => els.map((a) => [a.dataset.app, a.href])')
+        check(links == [['tabcat', 'https://tabcat.ghyeok.com/'], ['pdfcat', 'https://pdfcat.ghyeok.com/'], ['bibcat', 'https://bibcat.ghyeok.com/']],
+              f'/: the three apps, each opened at its own address ({links})')
+        check(home.evaluate("[...document.querySelectorAll('[data-app] img')].every((i) => i.naturalWidth > 0)"), "and each app's icon shown")
+        check('Content-Security-Policy' in home.content(), 'the page carries its CSP')
+        check(home.title() == 'Cats Save the World', f'the tab: the site\'s name, no "CSW Studio" ({home.title()})')
+        pv = watch(ctx.new_page(), 'privacy title'); pv.goto(f'{HUB}/privacy/'); pv.wait_for_selector('main h1')
+        check(pv.title() == 'Cats Save the World Privacy Statement' and pv.locator('main h1').text_content() == 'Privacy Statement',
+              f'the privacy page as pdfcat\'s: "<name> Privacy Statement" in its tab, "Privacy Statement" on it ({pv.title()})')
+        pv.close()
+        check(home.eval_on_selector_all('[data-app]', 'els => els.every((a) => a.target === "_blank" && a.rel.includes("noopener"))'), 'each app opens in a new tab')
+        check(home.locator('#connection').count() == 1 and home.locator('#connection #server').count() == 1 and home.locator('#connection button[type=submit]').count() == 1,
+              'under the apps: the Connection section, with the address and Connect in it')
+        check('© 2026 Yu Geunhyeok' in home.locator('footer').text_content(), 'the footer: the copyright line')
+        works = dict(home.eval_on_selector_all('[data-app]', 'els => els.map((a) => [a.dataset.app, a.querySelector("[data-works]").dataset.works])'))
+        check(works == {'tabcat': 'desktop extension', 'pdfcat': 'desktop mobile extension', 'bibcat': 'desktop mobile'}, f'where each app works shown: tabcat not on phones ({works})')
+        build = home.eval_on_selector_all('#build [data-build]', 'els => els.map((a) => [a.dataset.build, a.href, a.target])')
+        check(build == [['corecat', 'https://github.com/nda111/corecat', '_blank'], ['hubcat', 'https://github.com/nda111/hubcat', '_blank']], f'Build your own: corecat, then hubcat, to their code ({build})')
+        marks = [home.request.get(f'{HUB}/{n}.svg') for n in ('corecat', 'hubcat')]
+        check(all(r.status == 200 and '<svg' in r.text() for r in marks) and home.locator('#build .mark').count() == 2, 'Build your own: corecat\'s and hubcat\'s own logos')
+        at = lambda pg: pg.evaluate("document.querySelector('header .logo').getBoundingClientRect().left")
+        here = at(home)
+        priv = watch(ctx.new_page(), 'privacy'); priv.goto(f'{HUB}/privacy/'); priv.wait_for_selector('main')
+        check(priv.evaluate("(e => e.scrollHeight > e.clientHeight)(document.querySelector('[data-scroller]'))") and at(priv) == here, f'a long page (privacy, scrolled) sits where a short one does ({at(priv)} vs {here})')
+        native = priv.evaluate("(e => innerWidth - e.clientWidth)(document.querySelector('[data-scroller]'))")
+        priv.mouse.move(600, 400); priv.mouse.wheel(0, 600); priv.wait_for_timeout(300)
+        check(native == 0 and priv.locator('[data-scroll-thumb]').get_attribute('data-shown') == 'true', f"the page's scroll bar: the browser's takes no room ({native}px), ours shown while scrolling")
+        priv.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 0, behavior: 'instant' })"); priv.wait_for_timeout(200)
+        priv.mouse.wheel(0, -400)
+        moved = "(e => (e.style.translate || '') + (e.firstElementChild.style.translate || ''))(document.querySelector('[data-scroller]'))"
+        held = "document.querySelector('header').style.translate || ''"
+        pulled = until(lambda: priv.evaluate(moved) != '', 1, .02)
+        header_held = priv.evaluate(held)
+        back = until(lambda: priv.evaluate(moved) == '', 3)
+        check(bool(pulled) and back and header_held != '', f'at the top, scrolled further: the page gives a little and springs back (corecat scroll-feel), the header held in place ({header_held})')
+        check(priv.locator('header').get_attribute('data-down') is None, 'at the top: no shadow under the header')
+        priv.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 300, behavior: 'instant' })")
+        check(until(lambda: priv.locator('header').get_attribute('data-down') == 'true', 2) and 'rgb' in priv.evaluate("getComputedStyle(document.querySelector('header')).boxShadow"),
+              'scrolled down: a shadow under the header')
+        priv.close()
+        home.get_by_role('link', name='See the apps').click()
+        check(until(lambda: abs(home.evaluate("document.getElementById('apps').getBoundingClientRect().top") - home.evaluate("document.querySelector('header').offsetHeight")) < 4, 3), "the hero's 'See the apps': down to the apps, just under the header")
+        home.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 0, behavior: 'instant' })")
+        fold = home.locator('#run-server > button')
+        check(fold.get_attribute('aria-expanded') == 'false' and home.locator('#run-server-steps').count() == 0, 'How to run my own server: folded at first')
+        fold.click()
+        home.locator('#run-server-steps').wait_for()
+        check(fold.get_attribute('aria-expanded') == 'true' and 'docker run' in home.locator('#run-server-steps').text_content(), 'opened: the steps (docker, pip)')
+        check(until(lambda: home.evaluate("(e => Math.abs(e.scrollTop + e.clientHeight - e.scrollHeight) < 2)(document.querySelector('[data-scroller]'))"), 3), 'and the page down to its end')
+        fold.click()
+        check(until(lambda: home.locator('#run-server-steps').count() == 0, 3), 'and folded again')
+        home.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 0, behavior: 'instant' })")
+        home.evaluate('window.__same = 1')
+        home.get_by_role('button', name='Language').click()
+        home.get_by_role('menuitemradio', name='한국어').click()
+        home.locator('h1', has_text='모두 함께 쓰는').wait_for()
+        check(home.evaluate('document.documentElement.lang') == 'ko' and home.evaluate('window.__same') == 1, 'Korean chosen from the menu: the page in Korean, without loading it again')
+        check('연결' in home.locator('#connection').text_content(), '(the Connection section too)')
+        check(until(lambda: home.evaluate("document.querySelectorAll('[data-seen]').length") == 0, 2), "(what was marked to change piece by piece, in sight only: unmarked after)")
+        home.get_by_role('button', name='언어').click()
+        home.get_by_role('menuitemradio', name='English').click()
+        home.locator('h1', has_text='Apps for you').wait_for()
+        check(home.evaluate('window.__same') == 1, 'and back to English')
+
+        # ---------- connecting, from an app's page ----------
+        A = app_page(ctx)
+        s = A.evaluate('t.ready()')
+        check(s['hub'] is True and s['server'] is None, f'an app page: the site\'s /hub/ there (the release-like build, --mode test), not connected ({s})')
+        A.evaluate('t.hub.connect()')
+        A.wait_for_url(f'{HUB}/connect/**')
+        check('pdfcat' in A.locator('main').text_content(), '/connect: says it goes back to pdfcat after')
+        A.fill('#server', 'http://example.com')
+        A.click('button[type=submit]')
+        check(until(lambda: 'https://' in A.locator('#msg').text_content(), 3), 'an http:// address (not this computer): https only')
+        A.fill('#server', 'http://127.0.0.1:9')
+        A.click('button[type=submit]')
+        check(until(lambda: 'No hubcat server' in A.locator('#msg').text_content(), 8), 'an address where nothing answers: said so')
+        A.fill('#server', SRV)
+        A.click('button[type=submit]')
+        sign_in_and_allow(A)
+        A.wait_for_url(f'{HUB}/connected/**')
+        check(until(lambda: A.locator('#connected').get_attribute('data-state') == 'done' or 'test/app' in A.url, 8), '/connected: the code turned into a connection')
+        A.wait_for_url(APP + '**', timeout=10000)
+        A.wait_for_function('!!window.t')
+        s = A.evaluate('t.ready()')
+        check(s['server'] == SRV and s['user']['username'] == 'boss', f'back in the app, connected ({s["server"]}, {s["user"]})')
+        check(until(lambda: A.evaluate('t.hub.state.bus') == 'open'), 'the bus open (the site\'s hub)')
+        check('token' not in json.dumps(A.evaluate('t.hub.state')), 'the token: not in the app\'s page')
+
+        # ---------- a back address that isn't an app's: the app list ----------
+        P = watch(ctx.new_page(), 'connect')
+        P.goto(f'{HUB}/connect/?back=https://evil.example/')
+        check('evil' not in P.locator('main').text_content(), '/connect with a back address elsewhere: not promised')
+        check(SRV in P.locator('main').text_content(), 'it says what is connected now, and lists the recent server')
+        P.get_by_role('button', name=SRV).click()
+        sign_in_and_allow(P, first=False)
+        P.wait_for_url(f'{HUB}/', timeout=10000)
+        check(P.url == f'{HUB}/', f'after connecting: to the app list, not to evil.example ({P.url})')
+
+        # ---------- /connected that this browser didn't start ----------
+        P.goto(f'{HUB}/connected/?code=abc&state=nope')
+        P.wait_for_selector('#connected[data-state=failed]')
+        check('Start again' in P.locator('main').text_content() and 'code=' not in P.url, '/connected with a state of no one\'s: refused, and the code taken out of the address')
+
+        # ---------- /account: what's connected, and disconnecting ----------
+        P.goto(f'{HUB}/account/')
+        text = P.locator('#state').text_content()
+        check(SRV in text and 'boss' in text and 'pdfcat' in text, f'/account: the server, who, the apps ({text})')
+        P.click('#disconnect')
+        P.locator('#state', has_text='Disconnected').wait_for()
+        check(until(lambda: A.evaluate('t.hub.state.server') is None, 8), "disconnected: the app's page not connected any more, at once")
+
+        # ---------- screenshots, light and dark ----------
+        SHOTS.mkdir(parents=True, exist_ok=True)
+        for scheme in ('light', 'dark'):
+            for lang in ('en', 'ko'):
+                c = browser.new_context(color_scheme=scheme, locale='ko-KR' if lang == 'ko' else 'en-US', viewport={'width': 1280, 'height': 800})
+                pg = watch(c.new_page(), f'shot {scheme} {lang}')
+                for name, path in [('home', '/'), ('connect', '/connect/?back=' + APP), ('account', '/account/'), ('docs', '/docs/'), ('privacy', '/privacy/')]:
+                    if lang == 'ko' and name not in ('home', 'connect'):
+                        continue
+                    pg.goto(HUB + path); pg.wait_for_selector('main'); pg.wait_for_timeout(250)
+                    whole(pg, SHOTS / f'{name}-{lang}-{scheme}.png')
+                c.close()
+            c = browser.new_context(color_scheme=scheme, viewport={'width': 390, 'height': 800}, device_scale_factor=2, is_mobile=True, has_touch=True)
+            pg = watch(c.new_page(), f'shot phone {scheme}')
+            pg.goto(HUB + '/'); pg.wait_for_selector('[data-app]'); pg.wait_for_timeout(250)
+            whole(pg, SHOTS / f'home-phone-{scheme}.png')
+            c.close()
+        print(f'screenshots: {SHOTS}')
+
+        # ---------- the docs' code: sideways, with our own thin bar ----------
+        wide = browser.new_context(viewport={'width': 1280, 'height': 800})
+        w = watch(wide.new_page(), 'docs wide'); w.goto(f'{HUB}/'); w.click('#run-server > button'); w.locator('#run-server-steps .code').wait_for()
+        check(w.evaluate("[...document.querySelectorAll('#run-server-steps .scroll-x-list')].every((e) => e.scrollWidth <= e.clientWidth)"), 'How to run my own server, wide: its code fits, nothing to scroll')
+        tabs = w.eval_on_selector_all('#run-steps [role=tab]', 'els => els.map((e) => e.textContent)')
+        w.evaluate("(e => e.scrollTo({ top: e.scrollHeight, behavior: 'instant' }))(document.querySelector('[data-scroller]'))"); w.wait_for_timeout(300)
+        w.get_by_role('tab', name='Installer').click()
+        w.wait_for_timeout(600)
+        ends = w.evaluate("[document.querySelector('#way-pane').parentElement.getBoundingClientRect().bottom, document.querySelector('[data-scroller]').getBoundingClientRect().bottom]")
+        mark = w.evaluate("!!document.querySelector('#way-installer [aria-hidden].absolute')")
+        check(ends[0] <= ends[1] and mark, f'another way: the box grows to it with the page going down along, its end still in sight; the mark under the new tab ({ends}, {mark})')
+        oses = w.eval_on_selector_all('#way-pane [data-os]', 'els => els.map((e) => e.dataset.os)')
+        check(tabs == ['Docker', 'Python', 'Installer'] and sorted(oses) == ['linux', 'macos', 'windows'] and 'Coming with hubcat 1.0' in w.locator('#way-pane').text_content(),
+              f'the ways: Docker, Python, and the installers (Windows, macOS, Linux: not made yet) ({tabs}, {oses})')
+        w.get_by_role('tab', name='Python').click()
+        check('pip install hubcat-server' in w.locator('#way-pane').text_content(), 'Python: pip')
+        wide.close()
+        c = browser.new_context(viewport={'width': 280, 'height': 700})
+        d = watch(c.new_page(), 'docs'); d.goto(f'{HUB}/docs/'); d.wait_for_selector('.code')
+        code = d.locator('.code .scroll-x-list').first
+        native = code.evaluate('(e) => e.offsetHeight - e.clientHeight')
+        code.hover(); code.evaluate('(e) => { e.scrollLeft = 200 }'); d.wait_for_timeout(200)
+        shown = d.locator('.code .thumb-x').first.get_attribute('data-shown')
+        check(native == 0 and shown == 'true', f"the docs' long line: no browser bar, ours shown while scrolled (browser bar {native}px, ours {shown})")
+        d.locator('.code').first.screenshot(path=SHOTS / 'docs-code-scrolled.png')
+        c.close()
+
+        check(not problems, 'no page errors, nothing refused by the CSP' + (': ' + '; '.join(problems[:6]) if problems else ''))
+        browser.close()
+finally:
+    server.terminate(); static.terminate()
+
+print('all passed' if not failed else f'{len(failed)} failed')
+sys.exit(1 if failed else 0)

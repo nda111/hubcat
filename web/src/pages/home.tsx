@@ -1,0 +1,101 @@
+// /: who we are, the CSW Studio apps (each in its own colour and icon, with where it works), what to build your own with (hubcat,
+// corecat), and this browser's connection. Sections ruled by hairlines.
+import type { ReactNode } from 'react'
+import { ArrowUpRight } from 'lucide-react'
+import { Button } from '@corecat/ui/components/button'
+import { APPS, type AppName } from '@corecat/client/apps'
+import { show } from '../shell'
+import { t, type Strings } from '../i18n'
+import { Connection } from '../connection'
+import { RunServerFold } from '../run-server'
+
+type Platform = keyof Strings['platform']
+/** Where each app works: tabcat has no phone version (its extension is for a desktop Chrome); bibcat's extension isn't in the store */
+const APP_LIST: { name: AppName; works: Platform[] }[] = [
+  { name: 'tabcat', works: ['desktop', 'extension'] },
+  { name: 'pdfcat', works: ['desktop', 'mobile', 'extension'] },
+  { name: 'bibcat', works: ['desktop', 'mobile'] },
+]
+/** Each with its own logo (one colour, drawn in the page's: web/public/<name>.svg, made by brand/make.py) */
+const BUILD: ('corecat' | 'hubcat')[] = ['corecat', 'hubcat']
+const PAD = 'px-5 sm:px-10'
+
+/** A section: a large heading, what it is, what's in it */
+function Section({ id, title, lead, children }: { id: string; title: string; lead?: string[]; children: ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-14 sm:scroll-mt-15">
+      <div className={`${PAD} pt-12 pb-10`}>
+        <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">{title}</h2>
+        {lead && <p className="mt-4 max-w-3xl text-lg text-muted-foreground">{lead.map((line) => <span key={line} className="block">{line}</span>)}</p>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+const cell = 'group flex h-full flex-col gap-4 p-6 outline-none transition-colors duration-200 hover:bg-card focus-visible:bg-card focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 sm:p-8'
+
+function Home() {
+  return (
+    <>
+      <section className={`flex flex-col items-center pt-14 pb-2 text-center sm:pt-20 sm:pb-4 ${PAD}`}>
+        <span className="logo size-40 sm:size-60" aria-hidden />
+        <h1 className="mt-8 max-w-3xl text-4xl leading-[1.05] font-bold tracking-tight sm:text-6xl">{t.tagline.map((line, i) => <span key={i} className="block">{line}</span>)}</h1>
+        <p className="mt-5 max-w-2xl text-lg text-muted-foreground">{t.intro.map((line) => <span key={line} className="block">{line}</span>)}</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Button size="lg" asChild><a href="#apps"><span data-w>{t.seeApps}</span></a></Button>
+          <Button size="lg" variant="outline" asChild><a href="#connection"><span data-w>{t.connectTitle}</span></a></Button>
+        </div>
+        <p className="mt-8 flex flex-wrap justify-center gap-x-3 text-sm text-muted-foreground/80">
+          {t.heroNote.map((x, i) => <span key={x}>{i > 0 && <span aria-hidden className="mr-3">·</span>}{x}</span>)}
+        </p>
+      </section>
+
+      <Section id="apps" title={t.appsTitle}>
+        <ul className="ruled sm:grid-cols-3">
+          {APP_LIST.map(({ name, works }) => (
+            <li key={name} className={`app-${name}`}>
+              <a href={APPS[name].origin} data-app={name} target="_blank" rel="noopener" className={cell}>
+                <img src={`/apps/${name}.png`} alt="" width={64} height={64} className="size-16 transition-transform duration-300 ease-(--ease-out-soft) group-hover:-translate-y-1 group-hover:scale-105" />
+                <span className="text-3xl font-bold tracking-tight" style={{ color: 'var(--app)' }}>{name}</span>
+                <span className="flex-1 text-muted-foreground">{t.apps[name]}</span>
+                <span className="flex flex-wrap gap-1.5" aria-label={`${t.platforms}: ${works.map((w) => t.platform[w]).join(', ')}`} data-works={works.join(' ')}>
+                  {works.map((w) => <span key={w} aria-hidden className="label border px-1.5 py-0.5 text-muted-foreground"><span data-w>{t.platform[w]}</span></span>)}
+                </span>
+                <span className="inline-flex items-center gap-1 pt-2 text-sm font-medium" style={{ color: 'var(--app)' }}>
+                  {t.openApp(name)}<ArrowUpRight aria-hidden className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="build" title={t.buildTitle} lead={t.buildLead}>
+        <ul className="ruled sm:grid-cols-2">
+          {BUILD.map((name) => (
+            <li key={name}>
+              <a href={`https://github.com/nda111/${name}`} data-build={name} target="_blank" rel="noopener" className={cell}>
+                <span aria-hidden className="mark size-16 transition-transform duration-300 ease-(--ease-out-soft) group-hover:-translate-y-1 group-hover:scale-105" style={{ '--mark': `url(/${name}.svg)` } as React.CSSProperties} />
+                <span className="text-3xl font-bold tracking-tight">{name}</span>
+                <span className="flex-1 text-muted-foreground">{t.build[name]}</span>
+                <span className="inline-flex items-center gap-1 pt-2 text-sm font-medium">
+                  {t.viewSource}<ArrowUpRight aria-hidden className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="connection" title={t.accountTitle}>
+        <div className={`pb-16 ${PAD}`}>
+          <Connection title={t.accountTitle} level="h2" lead={t.connectionLead} back="/#connection" bare />
+          <div className="mt-10"><RunServerFold /></div>
+        </div>
+      </Section>
+    </>
+  )
+}
+
+show('home', () => null, () => <Home />)

@@ -1,0 +1,16 @@
+{
+  "name": "hubcat",
+  "version": "1.0.0-dev",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @hubcat/web",
+    "build": "npm run build -w @hubcat/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:web": "npm run test -w @hubcat/web"
+  }
+}
