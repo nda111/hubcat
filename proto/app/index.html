@@ -48,6 +48,8 @@
 
   const frame = document.createElement('iframe');
   frame.src = hubUrl;
+  // Chrome's Local Network Access permission must be delegated to a cross-origin iframe.
+  frame.allow = 'local-network-access; local-network; loopback-network';
   frame.hidden = true;
   document.body.append(frame);
 

@@ -24,6 +24,7 @@ Chrome treats `csw.localhost` as the site, so `app.csw.localhost` and `hub.csw.l
 same-site but cross-origin, and `app.other.localhost` is a different site.
 
 Automated: `uv run python check_chrome.py` (starts and stops its own servers on 8766/8767).
+`uv run python check_lna.py` checks which origin the Local Network Access permission belongs to.
 
 ## Tailnet run (port 10000)
 
