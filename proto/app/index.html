@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App stand-in</title>
+<style>
+  body { font: 16px system-ui; margin: 1.5em; max-width: 40em; }
+  button { font: inherit; padding: .5em .8em; margin: .2em .2em .2em 0; }
+  pre { background: #f3f3f3; padding: .6em; white-space: pre-wrap; font-size: 13px; }
+  #bus { font-weight: bold; }
+</style>
+<h1>App stand-in</h1>
+<p>This page: <b id="origin"></b><br>Hub iframe: <b id="hubsrc"></b><br>Bus: <span id="bus">—</span></p>
+<p>
+  <button id="status">Token?</button>
+  <button id="ping">Ping server</button>
+  <button id="broadcast">Broadcast to other tabs</button>
+  <button id="bussend">Send on bus</button>
+  <button id="reconnect">Reconnect bus</button>
+  <a id="connect" href="#">Connect a server (opens hub)</a>
+</p>
+<h2>Last result</h2>
+<pre id="result"></pre>
+<h2>Log</h2>
+<pre id="log"></pre>
+
+<script>
+  // Hub origin: ?hub=… overrides. On *.ghyeok.com it is hubcat.ghyeok.com;
+  // on *.ts.net it is port 10000 of the same machine;
+  // locally the first host label is swapped for "hub" (app.csw.localhost -> hub.csw.localhost).
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  let hubOrigin = params.get('hub');
+  if (!hubOrigin) {
+    if (location.hostname.endsWith('.ghyeok.com')) hubOrigin = 'https://hubcat.ghyeok.com';
+    else if (location.hostname.endsWith('.ts.net')) hubOrigin = `https://${location.hostname}:10000`;
+    else hubOrigin = `${location.protocol}//${location.host.replace(/^[^.]+/, 'hub')}`;
+  }
+  const hubUrl = hubOrigin + '/hub/hub.html';
+  $('origin').textContent = location.origin;
+  $('hubsrc').textContent = hubUrl;
+  $('connect').href = hubOrigin + '/hub/index.html?' + new URLSearchParams({ back: location.href });
+
+  function log(...parts) {
+    const line = `${new Date().toLocaleTimeString()}  ${parts.map(p => typeof p === 'string' ? p : JSON.stringify(p)).join(' ')}`;
+    $('log').textContent = line + '\n' + $('log').textContent;
+  }
+
+  const frame = document.createElement('iframe');
+  frame.src = hubUrl;
+  frame.hidden = true;
+  document.body.append(frame);
+
+  let nextId = 1;
+  const waiting = new Map();
+  let ready;
+  const readyPromise = new Promise((r) => { ready = r; });
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== hubOrigin || e.source !== frame.contentWindow || !e.data?.hub) return;
+    const msg = e.data;
+    if (msg.event === 'ready') { ready(); return; }
+    if (msg.id && waiting.has(msg.id)) { waiting.get(msg.id)(msg.result); waiting.delete(msg.id); return; }
+    if (msg.event === 'bus') $('bus').textContent = `${msg.state}${msg.conn ? ' conn=' + msg.conn : ''} opens=${msg.opens}${msg.reason ? ' (' + msg.reason + ')' : ''}`;
+    log('event', msg);
+  });
+
+  async function hub(op, extra = {}) {
+    await readyPromise;
+    const id = nextId++;
+    return new Promise((resolve) => {
+      waiting.set(id, resolve);
+      frame.contentWindow.postMessage({ id, op, ...extra }, hubOrigin);
+    });
+  }
+
+  async function show(op, extra) {
+    const r = await hub(op, extra);
+    $('result').textContent = op + ' ' + JSON.stringify(r, null, 2);
+    log(op, r);
+    return r;
+  }
+
+  $('status').onclick = () => show('status');
+  $('ping').onclick = () => show('ping');
+  $('broadcast').onclick = () => show('broadcast', { text: 'hello from ' + location.host + ' at ' + new Date().toLocaleTimeString() });
+  $('bussend').onclick = () => show('busSend', { text: 'bus ' + Date.now() });
+  $('reconnect').onclick = () => show('busReconnect');
+
+  // Exposed for automated checks.
+  window.protoHub = hub;
+  hub('hello').then(() => show('status'));
+</script>
+</html>
