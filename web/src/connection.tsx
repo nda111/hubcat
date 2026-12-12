@@ -13,12 +13,16 @@ import { Button } from '@corecat/ui/components/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@corecat/ui/components/dialog'
 import { Input } from '@corecat/ui/components/input'
 import { Spinner } from '@corecat/ui/components/spinner'
+import { leave, leaving } from '@corecat/ui/lib/leaving'
 import { connection, disconnect, look, serverOrigin, startConnect } from '@corecat/client/hub'
 
 type Connected = ReturnType<typeof connection>  // (what this browser is connected to; null: nothing)
 import { lang, t } from './i18n'
 import { backApp } from './back'
 import { Phrases } from './phrases'
+
+/** The room the Connect button's spinner turns in: the spinner (size-7) and the gap before it */
+const SPIN = 36
 
 const RECENT = 'hubcat.recent'
 const recent = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT) ?? '[]') } catch { return [] } }
@@ -64,7 +68,10 @@ function ConnectForm({ back, now }: { back: string; now: Connected }) {
     // (and in the site's language now, for the server's sign-in to be in it too)
     const to = new URL(await startConnect(server, `${location.origin}/connected/`, back))
     to.searchParams.set('lang', lang())
-    location.href = to.href
+    // (going: the loading circle over the page at once, from the press until the server's page has drawn; looking the
+    // address up before, the button's spinner only: a wrong address shouldn't cover the page and uncover it again)
+    const stay = leaving()
+    try { location.href = to.href } catch (e) { stay(); throw e }
   }
   const who = now?.user?.name || now?.user?.username || '?'
 
@@ -80,13 +87,18 @@ function ConnectForm({ back, now }: { back: string; now: Connected }) {
             <span id="server-hint" data-w aria-hidden={!!address} hidden={!!address}
               className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 truncate text-sm text-muted-foreground">{t.addressHint}</span>
           </div>
-          {/* (pressed: the spinner opens out beside the word, and the line under says what it's doing, fading in) */}
-          <Button type="submit" disabled={busy || !address.trim()}>
-            <AnimatePresence initial={false}>
-              {busy && <motion.span key="spin" className="inline-flex overflow-hidden" initial={{ width: 0, opacity: 0 }} animate={{ width: 'auto', opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={transitions.base}><Spinner /></motion.span>}
-            </AnimatePresence>
-            <span data-w>{t.connect}</span>
-          </Button>
+          {/* (pressed: the button widens to the right, the spinner turning in the new room after the word, and the line under
+              says what it's doing, fading in. The room is kept free at the row's end (the spinner and its gap wide), the button
+              growing into it as it shrinks: the field keeps its width, the button's left edge stays) */}
+          <div className="flex">
+            <Button type="submit" disabled={busy || !address.trim()} className="gap-0">
+              <span data-w>{t.connect}</span>
+              <AnimatePresence initial={false}>
+                {busy && <motion.span key="spin" className="inline-flex justify-end overflow-hidden" initial={{ width: 0, opacity: 0 }} animate={{ width: SPIN, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={transitions.base}><Spinner /></motion.span>}
+              </AnimatePresence>
+            </Button>
+            <motion.span aria-hidden className="shrink-0" initial={false} animate={{ width: busy ? 0 : SPIN }} transition={transitions.base} />
+          </div>
         </div>
         <p role="status" className="min-h-5 text-sm" id="msg">
           <AnimatePresence mode="wait" initial={false}>
@@ -179,7 +191,7 @@ export function Connection({ title, level, lead, back, bare }: Props) {
               {row(t.appsOn, Object.keys(was.apps).sort().join(', ') || '—')}
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => { location.href = `${was.server}/account` }}><span data-w>{t.serverAccount}</span></Button>
+              <Button variant="outline" onClick={() => leave(`${was.server}/account`)}><span data-w>{t.serverAccount}</span></Button>
               <Button variant="outline" disabled={busy || !c} id="disconnect" className="text-destructive hover:text-destructive"
                 // (folded away at once: the server told after, while it goes; let go here already, before anything's awaited)
                 onClick={async () => { setBusy(true); const told = disconnect(); setDone(true); setC(null); await told; setBusy(false) }}><span data-w>{t.disconnect}</span></Button>
