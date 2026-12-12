@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "npm run dev -w @hubcat/web",
     "build": "npm run build -w @hubcat/web",
+    "build:server-web": "npm run build -w @hubcat/web && node -e \"const f=require('fs');f.rmSync('server/hubcat_server/web',{recursive:true,force:true});f.cpSync('web/dist','server/hubcat_server/web',{recursive:true})\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:web": "npm run test -w @hubcat/web"
   }

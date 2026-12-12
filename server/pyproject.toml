@@ -27,6 +27,9 @@ pattern = '"version":\s*"(?P<version>[^"]+)"'
 
 [tool.hatch.build.targets.wheel]
 packages = ["hubcat_server"]
+# (the site's build, for the server's own site (its hub's pages): not in git, made by `npm run build:server-web` at the
+# repository's root before the wheel or the image is built)
+artifacts = ["hubcat_server/web/**"]
 
 # (while 2.0 is made: corecat's server from the folder beside hubcat's; at release, its GitHub release file)
 [tool.uv.sources]

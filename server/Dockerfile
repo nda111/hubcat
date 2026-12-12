@@ -1,4 +1,5 @@
-# hubcat server, as an image. Built from hubcat's folder, with corecat's beside it as a second context:
+# hubcat server, as an image. Built from hubcat's folder, with corecat's beside it as a second context, once the site's build is
+# in the server's package (its own site's hub: `npm run build:server-web` at hubcat's root; without it, no hub pages):
 #   docker build --build-context corecat=../corecat -f server/Dockerfile -t hubcat-server .
 #   docker run -d -p 127.0.0.1:8070:8070 -v hubcat-data:/data hubcat-server
 # Published as ghcr.io/nda111/hubcat-server for amd64 and arm64 (.github/workflows/release.yml). Everything it keeps (the

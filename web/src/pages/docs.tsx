@@ -4,6 +4,7 @@ import { RunServer } from '../run-server'
 import { lang, t } from '../i18n'
 
 const CORECAT = 'https://github.com/nda111/corecat'
+const OWN_SITE = 'https://github.com/nda111/hubcat/blob/main/server/README.md#your-own-site'
 
 function En() {
   return (
@@ -21,6 +22,13 @@ function En() {
 
       <h2 id="server">Run your own server</h2>
       <RunServer />
+
+      <h2 id="own-site">Open the apps at your own domain</h2>
+      <p>The apps open at <code>*.ghyeok.com</code>. Your server can also serve the hub and the apps at addresses of yours, such as <code>hub.example.com</code> and <code>tabcat.example.com</code>, or ports of one host. Give it those addresses (<code>--site-hub</code>, <code>--site-app</code>); see <a href={OWN_SITE}>the server's guide</a> for both ways.</p>
+      <ul>
+        <li><b>One site.</b> The hub and the apps must be subdomains of one domain, or ports of one host. Each app's page holds the hub in a hidden frame, and the browser keeps that frame's storage, your connection, apart when it comes from another site.</li>
+        <li><b>The extension.</b> On your site, an app asks once to let the extension in there, and Chrome asks you to allow it. Until then, the app works without the extension's parts.</li>
+      </ul>
 
       <h2 id="apps">Make an app</h2>
       <p>The apps are built on <a href={CORECAT}>corecat</a>: the shared look, the client for the hub, the server core with apps as plugins.</p>
@@ -44,6 +52,13 @@ function Ko() {
 
       <h2 id="server">내 서버 운영하기</h2>
       <RunServer />
+
+      <h2 id="own-site">내 도메인에서 앱 열기</h2>
+      <p>앱은 <code>*.ghyeok.com</code>에서 열립니다. 내 서버가 허브와 앱을 내 주소에서도 낼 수 있습니다. <code>hub.example.com</code>, <code>tabcat.example.com</code> 같은 하위 도메인이나 한 호스트의 포트를 씁니다. 서버에 그 주소들을 알려 주세요(<code>--site-hub</code>, <code>--site-app</code>). 두 가지 방법은 <a href={OWN_SITE}>서버 안내</a>에 있습니다.</p>
+      <ul>
+        <li><b>한 사이트로.</b> 허브와 앱은 한 도메인의 하위 도메인이거나 한 호스트의 포트여야 합니다. 앱 페이지는 허브를 숨은 프레임으로 넣는데, 브라우저는 다른 사이트에서 온 프레임의 저장소(연결 정보)를 따로 둡니다.</li>
+        <li><b>확장.</b> 내 사이트에서는 앱이 처음 한 번 확장을 들여도 되는지 묻고, 크롬이 허락을 받습니다. 그 전에는 확장 없이 동작합니다.</li>
+      </ul>
 
       <h2 id="apps">앱 만들기</h2>
       <p>앱들은 <a href={CORECAT}>corecat</a> 위에 만들어집니다. 공통 모양, 허브 클라이언트, 앱을 플러그인으로 올리는 서버 코어가 들어 있습니다.</p>

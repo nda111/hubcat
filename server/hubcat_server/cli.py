@@ -5,6 +5,8 @@
   tailscale_port  10000 (the HTTPS port on the tailnet, beside the other apps' servers)
   logo, icon, preview   hubcat's own (brand/: made by the repository's brand/make.py from cat-network.svg); preview: what a link
                   to the server shows in a chat app
+  hub_web         the hub's pages for the server's own site, when it's turned on (--site-hub, --site-app: corecat's site.py):
+                  hubcat.ghyeok.com's build, in the package (hubcat_server/web, made by `npm run build:server-web`)
   releases        nda111/hubcat, the package hubcat-server in its server/ folder (the admin page's updates)
 
 These come before corecat's own and after anything the person running it says (the command line, CORECAT_* in the
@@ -23,7 +25,7 @@ def defaults() -> dict:
     """hubcat's settings, for corecat.config.load(defaults=...) and corecat.cli.main(defaults=...)"""
     brand = files('hubcat_server') / 'brand'
     return {'port': PORT, 'tailscale_port': TAILSCALE_PORT, 'logo': str(brand / 'hubcat.svg'), 'icon': str(brand / 'icon32.png'),
-            'preview': str(brand / 'preview.png')}
+            'preview': str(brand / 'preview.png'), 'hub_web': str(files('hubcat_server') / 'web')}
 
 
 def product():

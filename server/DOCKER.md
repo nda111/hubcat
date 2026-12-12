@@ -39,6 +39,10 @@ it and stops, saying so: `sudo mkdir -p /srv/hubcat && sudo chown -R 10001:10001
 By environment (`-e CORECAT_PUBLIC_URL=https://hubcat.example.com`), or in `/data/config.toml`. `docker exec -it hubcat
 hubcat-server --help` lists them, and what can be done from the command line (resetting a password, making an admin again).
 
+To open the hub and the apps at your own domain (`-e CORECAT_SITE_HUB=https://hub.example.com -e
+CORECAT_SITE_APPS=tabcat=https://tabcat.example.com`), see [Your own site](README.md#your-own-site): the image has the hub's
+pages.
+
 ## Updating
 
 `docker pull ghcr.io/nda111/hubcat-server:latest`, then make the container again (`docker compose up -d`). The data stays.

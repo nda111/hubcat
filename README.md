@@ -34,7 +34,8 @@ It has two parts:
 - **The hub**, at [hubcat.ghyeok.com](https://hubcat.ghyeok.com): the apps' front page, and where your browser connects your
   server. Every app's page asks the server through it, so the token stays with the hub and no app's page ever sees it.
 - **hubcat server**, which you run: [corecat](https://github.com/nda111/corecat)'s server core with each app as a plugin. It
-  holds the accounts and the data; it never serves the apps' pages, which are always opened at `*.ghyeok.com`.
+  holds the accounts and the data. The apps are opened at `*.ghyeok.com`; or, if you turn on the server's
+  [own site](server/README.md#your-own-site), it serves the hub and the apps' pages at your own domain too.
 
 It's one of the CSW Studio family: [tabcat](https://github.com/nda111/tabcat) keeps your tabs,
 [pdfcat](https://github.com/nda111/pdfcat) reads and edits PDFs, [bibcat](https://github.com/nda111/bibcat) keeps your papers.

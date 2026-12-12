@@ -1,6 +1,7 @@
 """hubcat-server: what makes corecat's server hubcat's (hubcat_server/cli.py), and that it runs as such.
 
-Run from server/: uv run python tests/test_server.py   (on port 8791, a data folder of its own; stopped at the end)"""
+Run from server/: uv run python tests/test_server.py   (on port 8791, a data folder of its own; stopped at the end). The hub's pages
+for its own site come from the site's build, put in the package first: `npm run build:server-web` at hubcat's root."""
 import json, os, pathlib, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -15,9 +16,16 @@ def check(cond, msg):
         failed.append(msg)
 
 
-def get(path):
-    with urllib.request.urlopen(f'http://127.0.0.1:{PORT}{path}', timeout=5) as r:
-        return r.status, r.headers.get('content-type', ''), r.read()
+def get(path, host=None, headers=False):
+    """(status, content type, body), or with headers=True the headers too; `host`: the address asked for (Host), the server's own if None"""
+    req = urllib.request.Request(f'http://127.0.0.1:{PORT}{path}', headers={'Host': host} if host else {})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            got = r.status, r.headers.get('content-type', ''), r.read()
+            return (*got, r.headers) if headers else got
+    except urllib.error.HTTPError as e:
+        got = e.code, e.headers.get('content-type', ''), e.read()
+        return (*got, e.headers) if headers else got
 
 
 # ---------- the product's settings, before corecat's own, after the person's ----------
@@ -32,6 +40,8 @@ with tempfile.TemporaryDirectory() as tmp:
     check(pathlib.Path(c.logo).read_text().lstrip().startswith('<svg') and pathlib.Path(c.icon).read_bytes()[:8] == b'\x89PNG\r\n\x1a\n',
           "its logo (an SVG) and tab icon (a PNG), in the package")
     check(pathlib.Path(c.preview).read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', 'its link preview picture (a PNG), in the package')
+    check(all(pathlib.Path(c.hub_web, p, 'index.html').is_file() for p in ('', 'hub', 'connect', 'connected', 'account')),
+          f"the hub's pages for its own site, in the package ({c.hub_web}: npm run build:server-web makes them)")
     pathlib.Path(tmp, 'config.toml').write_text('port = 9123\n')
     check(C.load(tmp, name=cli.NAME, defaults=d).port == 9123, "a port in config.toml comes before hubcat's")
     os.environ['CORECAT_PORT'] = '9124'
@@ -46,7 +56,8 @@ check((updates.REPO, updates.PACKAGE, updates.SUBDIRECTORY, updates.VERSION) == 
 # ---------- hubcat-server, run ----------
 data = tempfile.mkdtemp()
 env = {**os.environ, 'PYTHONUNBUFFERED': '1', 'CORECAT_NO_UPDATES': '1', 'CORECAT_NO_MDNS': '1', 'CORECAT_NO_TAILSCALE': '1'}
-run = subprocess.Popen(['uv', 'run', 'hubcat-server', '--data-dir', data, '--port', str(PORT)], cwd=SERVER, env=env,
+HUB = f'hub.localhost:{PORT}'  # (its own site, turned on: the hub at another name of this computer)
+run = subprocess.Popen(['uv', 'run', 'hubcat-server', '--data-dir', data, '--port', str(PORT), '--site-hub', f'http://{HUB}'], cwd=SERVER, env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 try:
     end = time.time() + 30
@@ -71,10 +82,28 @@ try:
     status, kind, shot = get('/_server/preview.png')
     check(status == 200 and shot[:8] == b'\x89PNG\r\n\x1a\n', f'its preview picture, served ({status}, {kind})')
     check(pathlib.Path(data, 'hubcat.db').exists(), 'its database in the data folder: hubcat.db')
+
+    # (its own site: the hub's pages at the hub's address, the server's as ever at its own)
+    status, kind, page = get('/connect/', host=HUB)
+    check(status == 200 and 'text/html' in kind and b'<div id="root">' in page and b'/assets/' in page,
+          f"its own site: the hub's pages at the hub's address ({status}, {kind})")
+    status, kind, page = get('/', host=HUB)
+    check(status == 200 and b'id="root"' in page and b'data-nologo' not in page, "...its app list at /, not the server's own page")
+    status, kind, page, hs = get('/hub/', host=HUB, headers=True)
+    check(status == 200 and 'frame-ancestors' in (hs.get('content-security-policy') or ''),
+          f"...its iframe (/hub/), to be framed by the site's apps only ({hs.get('content-security-policy')})")
+    status, kind, body = get('/_corecat/site.json', host=HUB)
+    site = json.loads(body) if status == 200 else {}
+    check(site.get('hub') == f'http://{HUB}', f"...what the site is, for the pages to read (site.json: {site})")
+    status, kind, body = get('/api/core/hello', host=HUB)
+    check(status != 200 or b'"corecat"' not in body, f"...and the server's API not at the hub's address ({status})")
+    status, kind, body = get('/api/core/hello')
+    check(status == 200 and json.loads(body).get('corecat') is True, "...while at the server's own address, the API as ever")
 finally:
     run.terminate()
     out = run.communicate(timeout=10)[0]
 check('hubcat-server: data in' in out and f':{PORT}' in out, f'it says what it is and where ({out.strip().splitlines()[0] if out.strip() else ""})')
+check(f'its own site: the hub at http://{HUB}' in out and 'no hub pages given' not in out, "...and its own site's hub, with its pages")
 
 print('all passed' if not failed else f'{len(failed)} failed')
 sys.exit(1 if failed else 0)

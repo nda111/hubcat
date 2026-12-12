@@ -12,3 +12,5 @@ Thumbs.db
 .claude
 data/
 /releases/
+# (the site's build, put in the server's package by npm run build:server-web: its own site's hub)
+server/hubcat_server/web/

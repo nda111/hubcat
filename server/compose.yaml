@@ -1,5 +1,6 @@
 # docker compose up -d (in this folder): hubcat server, started again after a crash or a reboot, its data in a volume of its own.
-# The image from GitHub's registry (amd64 and arm64); to build it here instead (corecat's folder beside hubcat's): docker compose up -d --build
+# The image from GitHub's registry (amd64 and arm64); to build it here instead (corecat's folder beside hubcat's; `npm run build:server-web` at hubcat's
+# root first, for its own site's hub): docker compose up -d --build
 services:
   hubcat:
     image: ghcr.io/nda111/hubcat-server:latest

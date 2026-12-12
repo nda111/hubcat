@@ -7,7 +7,7 @@ import { Spinner } from '@corecat/ui/components/spinner'
 import { ConnectError, finishConnect } from '@corecat/client/hub'
 import { show } from '../shell'
 import { t } from '../i18n'
-import { safeBack } from '../back'
+import { safeBack, siteRead } from '../back'
 
 export const PROBLEM = 'hubcat.connectProblem'
 
@@ -15,7 +15,7 @@ function Connected() {
   useEffect(() => {
     const search = location.search
     history.replaceState(null, '', location.pathname)  // the code: used once, not left in the address bar or history
-    finishConnect(search).then(({ back }) => location.replace(safeBack(back)), (e: unknown) => {
+    finishConnect(search).then(async ({ back }) => { await siteRead; location.replace(safeBack(back)) }, (e: unknown) => {
       const reason = e instanceof ConnectError ? e.reason : 'server'
       if (reason !== 'denied') {
         const detail = reason === 'server' && e instanceof Error ? ` (${e.message})` : ''
