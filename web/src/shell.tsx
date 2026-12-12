@@ -49,8 +49,9 @@ function Header({ lit, onHeight, children }: { lit?: boolean; onHeight: (px: num
 
 /**
  * Where the page was scrolled to, kept as the browser keeps it for a page that scrolls itself: loaded again (reload, back, forward), it's
- * there again; come to by a link, it starts at the top, or at the part its address names (#connection). (It scrolls in a box here,
- * which the browser neither keeps nor scrolls to a part of.)
+ * there again; come to by a link, it starts at the top, or at the part its address names (#connection), the name then taken off the
+ * address; a link to a part of it scrolls there without putting it in the address. (It scrolls in a box here, which the browser neither
+ * keeps nor scrolls to a part of.)
  */
 function KeepsPlace() {
   const scroller = useScroller()
@@ -62,18 +63,31 @@ function KeepsPlace() {
     const kept = Number(sessionStorage.getItem(key))
     // (once it's drawn: what's in it is as tall as it'll be)
     if ((how === 'reload' || how === 'back_forward') && kept > 0) requestAnimationFrame(() => el.scrollTo({ top: kept, behavior: 'instant' }))
-    // (come to a part of it, /#connection say, as /connected/ sends back to: there, as the browser would do in a page scrolling itself)
+    // (come to a part of it, /#connection say, as /connected/ sends back to: there, as the browser would do in a page scrolling itself;
+    // the part's name then taken off the address, which stays the page's own)
     else if (location.hash.length > 1) {
-      const to = () => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: 'start', behavior: 'instant' })
+      const id = decodeURIComponent(location.hash.slice(1))
+      history.replaceState(history.state, '', location.pathname + location.search)
+      const to = () => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'instant' })
       requestAnimationFrame(to)
       void document.fonts.ready.then(() => requestAnimationFrame(to))  // (and again once the fonts are in: what's above may be taller)
     }
+    // (a link to a part of this page, "See the apps" say: scrolled there, the address left as it is)
+    const part = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as Element | null)?.closest?.('a[href^="#"]')
+      const there = a && document.getElementById(decodeURIComponent(a.getAttribute('href')!.slice(1)))
+      if (!there) return
+      e.preventDefault()
+      there.scrollIntoView({ block: 'start' })
+    }
+    document.addEventListener('click', part)
     let later = 0
     const keep = () => { try { sessionStorage.setItem(key, String(Math.round(el.scrollTop))) } catch { /* not kept */ } }
     const scrolled = () => { clearTimeout(later); later = window.setTimeout(keep, 150) }
     el.addEventListener('scroll', scrolled, { passive: true })
     addEventListener('pagehide', keep)
-    return () => { clearTimeout(later); el.removeEventListener('scroll', scrolled); removeEventListener('pagehide', keep) }
+    return () => { clearTimeout(later); el.removeEventListener('scroll', scrolled); removeEventListener('pagehide', keep); document.removeEventListener('click', part) }
   }, [scroller])
   return null
 }

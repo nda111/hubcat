@@ -171,6 +171,12 @@ try:
         check(hit[0] is not None and 'open' in hit[0] and hit[1] is True, f'pressed anywhere, the card opens the app; its View on GitHub is a link of its own ({hit})')
         check(home.locator('#connection').count() == 1 and home.locator('#connection #server').count() == 1 and home.locator('#connection button[type=submit]').count() == 1,
               'under the apps: the Connection section, with the address and Connect in it')
+        home.click('a[href="#connection"]')
+        # (there: its top under the header, or the page at its end, short of that)
+        at = "(() => { const s = document.querySelector('[data-scroller]'); return [Math.round(document.getElementById('connection').getBoundingClientRect().top - document.querySelector('header').offsetHeight), Math.round(s.scrollHeight - s.clientHeight - s.scrollTop)] })()"
+        there = until(lambda: (lambda v: abs(v[0]) < 4 or v[1] < 2)(home.evaluate(at)), 3)
+        check(there and '#' not in home.url, f'"Connect a server" at the top: scrolled to the Connection section ({home.evaluate(at)}), the address left without #connection ({home.url})')
+        home.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 0, behavior: 'instant' })")
         check('© 2026 Yu Geunhyeok' in home.locator('footer').text_content(), 'the footer: the copyright line')
         works = dict(home.eval_on_selector_all('[data-app]', 'els => els.map((a) => [a.dataset.app, a.querySelector("[data-works]").dataset.works])'))
         check(works == {'tabcat': 'desktop extension', 'pdfcat': 'desktop mobile extension', 'bibcat': 'desktop mobile'}, f'where each app works shown: tabcat not on phones ({works})')
@@ -357,6 +363,17 @@ try:
         P.wait_for_url(f'{SRV}/connect?**'); P.locator('#choose .pick-row[aria-pressed=true]').click(); P.wait_for_selector('#no', state='visible'); P.click('#no')
         P.wait_for_url(f'{HUB}/', timeout=10000); P.wait_for_selector('#connection #state')
         check(P.url == f'{HUB}/' and 'Not connected' not in P.locator('main').text_content(), f'Cancel on the server: back at the start, no "not connected" ({P.url})')
+        # (started from an app: Cancel goes back to the app, not to the hub's start)
+        B = app_page(ctx)
+        B.evaluate('t.ready()'); B.evaluate('t.hub.connect()')
+        B.wait_for_url(f'{HUB}/connect/**'); B.fill('#server', SRV); B.click('button[type=submit]')
+        B.wait_for_url(f'{SRV}/connect?**'); B.locator('#choose .pick-row[aria-pressed=true]').click(); B.wait_for_selector('#no', state='visible'); B.click('#no')
+        try:
+            B.wait_for_url(APP + '**', timeout=10000); back_in_app = True
+        except Exception:
+            back_in_app = False
+        check(back_in_app, f'Cancel on the server, started from an app: back in the app ({B.url[:60]})')
+        B.close()
 
         # ---------- connected, and another server asked for: warned first that this one is let go (the same one again: not asked, as above) ----------
         other = f'http://localhost:{SERVER}'  # (the same server, but another origin: to the browser, another server)
@@ -375,9 +392,9 @@ try:
 
         # ---------- /connected that this browser didn't start ----------
         P.goto(f'{HUB}/connected/?code=abc&state=nope')
-        P.wait_for_url(f'{HUB}/#connection'); P.locator('#connection #msg', has_text='Start again').wait_for(); P.wait_for_timeout(300)
+        P.locator('#connection #msg', has_text='Start again').wait_for(); P.wait_for_timeout(300)
         top = P.evaluate("document.getElementById('connection').getBoundingClientRect().top - document.querySelector('header').offsetHeight")
-        check(abs(top) < 4 and 'code=' not in P.url, f'/connected with a state of no one\'s: refused, back at the app list\'s Connection (scrolled there: {top}), why said there')
+        check(abs(top) < 4 and P.url == f'{HUB}/', f'/connected with a state of no one\'s: refused, back at the app list\'s Connection (scrolled there: {top}), why said there; the address without #connection ({P.url})')
 
         # ---------- /account: what's connected, and disconnecting ----------
         P.goto(f'{HUB}/account/')
@@ -392,6 +409,7 @@ try:
         P.get_by_role('button', name=SRV).click()  # (a recent server: connected again)
         sign_in_and_allow(P, first=False)
         P.wait_for_url(f'{HUB}/**'); P.locator('#connection #disconnect').wait_for()
+        check(until(lambda: P.url == f'{HUB}/', 3), f'connected from the app list: back at it, the address without #connection ({P.url})')
         P.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 1e6, behavior: 'instant' })"); P.wait_for_timeout(1200)
         P.evaluate("document.querySelector('#connection #server').dataset.same = '1'")
         folded = "(() => { const d = document.querySelector('#connection dl'); return d ? Math.round(d.closest('.overflow-hidden').offsetHeight) : 0 })()"
