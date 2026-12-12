@@ -11,9 +11,11 @@
     <link rel="icon" href="/icons/icon32-dark.png" media="(prefers-color-scheme: dark)">
     <link rel="apple-touch-icon" href="/icons/app-192.png">
     <link rel="manifest" href="/manifest.webmanifest">
+    <!-- (the logo in the loading circle: corecat's Loading, and the same below before the script has come) -->
+    <style>:root { --app-logo: url("/hubcat.svg") }</style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="corecat-loading" role="status" aria-label="Loading"><span class="corecat-loading-mark" aria-hidden="true"><svg viewBox="0 0 24 24" class="corecat-circle"><circle cx="12" cy="12" r="11"></circle><path d="M12 1a11 11 0 0 1 11 11"></path></svg><i class="corecat-loading-logo"></i></span></div></div>
     <script type="module" blocking="render" src="/src/pages/connected.tsx"></script>
   </body>
 </html>

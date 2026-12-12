@@ -3,7 +3,7 @@
 // Not connected: back to the app list's Connection all the same, what went wrong said there (connection.tsx reads it); turned
 // down on the server (Cancel there): nothing to say, back to the start.
 import { useEffect } from 'react'
-import { Spinner } from '@corecat/ui/components/spinner'
+import { Loading } from '@corecat/ui/components/loading'
 import { ConnectError, finishConnect } from '@corecat/client/hub'
 import { show } from '../shell'
 import { t } from '../i18n'
@@ -24,7 +24,8 @@ function Connected() {
       location.replace(reason === 'denied' ? '/' : '/#connection')
     })
   }, [])
-  return <p className="flex items-center gap-3 text-muted-foreground" id="connected"><Spinner /> {t.connectingTitle}</p>
+  // (on its way: the circle with hubcat's logo, no words; index.html shows the same before the script has come)
+  return <Loading label={t.connectingTitle} />
 }
 
 show('connect', () => t.connectingTitle, () => <Connected />)
