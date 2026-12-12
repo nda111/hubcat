@@ -66,7 +66,7 @@ function Home() {
           {APP_LIST.map(({ name, works }) => (
             <li key={name} className={`app-${name}`}>
               {/* (the card opens the app wherever it's pressed: its Open link covers it; View on GitHub sits over that) */}
-              <div data-app={name} className={`${cell} relative focus-within:bg-card`}>
+              <div data-app={name} className={`${cell} relative has-[a:focus-visible]:bg-card`}>
                 <span aria-hidden data-icon className="app-icon size-16 transition-transform duration-300 ease-(--ease-out-soft) group-hover:-translate-y-1 group-hover:scale-105" style={{ '--icon': `url(/apps/${name}.png)` } as CSSProperties} />
                 <span className="text-3xl font-bold tracking-tight" style={{ color: 'var(--app)' }}>{name}</span>
                 <span className="flex-1 text-muted-foreground">{t.apps[name]}</span>
