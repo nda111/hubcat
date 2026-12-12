@@ -13,7 +13,6 @@ import { Button } from '@corecat/ui/components/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@corecat/ui/components/dialog'
 import { Input } from '@corecat/ui/components/input'
 import { Spinner } from '@corecat/ui/components/spinner'
-import { leave, leaving } from '@corecat/ui/lib/leaving'
 import { connection, disconnect, look, serverOrigin, startConnect } from '@corecat/client/hub'
 
 type Connected = ReturnType<typeof connection>  // (what this browser is connected to; null: nothing)
@@ -68,10 +67,9 @@ function ConnectForm({ back, now }: { back: string; now: Connected }) {
     // (and in the site's language now, for the server's sign-in to be in it too)
     const to = new URL(await startConnect(server, `${location.origin}/connected/`, back))
     to.searchParams.set('lang', lang())
-    // (going: the loading circle over the page at once, from the press until the server's page has drawn; looking the
-    // address up before, the button's spinner only: a wrong address shouldn't cover the page and uncover it again)
-    const stay = leaving()
-    try { location.href = to.href } catch (e) { stay(); throw e }
+    // (going: corecat covers the page with the loading circle by itself (lib/pages), until the server's page has drawn; looking the
+    // address up before, the button's spinner only)
+    location.href = to.href
   }
   const who = now?.user?.name || now?.user?.username || '?'
 
@@ -191,7 +189,7 @@ export function Connection({ title, level, lead, back, bare }: Props) {
               {row(t.appsOn, Object.keys(was.apps).sort().join(', ') || '—')}
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => leave(`${was.server}/account`)}><span data-w>{t.serverAccount}</span></Button>
+              <Button variant="outline" onClick={() => { location.href = `${was.server}/account` }}><span data-w>{t.serverAccount}</span></Button>
               <Button variant="outline" disabled={busy || !c} id="disconnect" className="text-destructive hover:text-destructive"
                 // (folded away at once: the server told after, while it goes; let go here already, before anything's awaited)
                 onClick={async () => { setBusy(true); const told = disconnect(); setDone(true); setC(null); await told; setBusy(false) }}><span data-w>{t.disconnect}</span></Button>
