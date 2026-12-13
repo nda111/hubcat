@@ -6,6 +6,20 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.1.0 (2026-12-13)
+
+**hubcat server** (now on **corecat 1.2.0**; still **tabcat 2.0.1**)
+- An account's vault: things the apps lock in your browser with a vault password of your own, before they reach the
+  server, so the server can't read them. One vault password serves every app of the account.
+- The account page has a **Vault password** section. You can change it there (nothing locked has to be locked again), or,
+  if you forgot it, start the vault anew (what was locked with the old one stays locked for good). Both show in the
+  security activity.
+- The database moves to a new version when 1.1.0 first starts. An older server won't open it after that; the copy kept
+  beside it before the change (`hubcat.db.v3.bak`) still opens with 1.0.0.
+
+**The hub (hubcat.ghyeok.com)**
+- Apps can read, make and reset the account's vault through the hub.
+
 ## 1.0.0 (2026-12-13)
 
 The first release: one server of yours for the CSW Studio apps, and the hub that connects them to it.

@@ -36,7 +36,7 @@ artifacts = ["hubcat_server/web/**"]
 # metadata keeps the plain ranges above, as PyPI wants. To try a sibling folder's unreleased work, point at it locally and put
 # the URL back before committing.)
 [tool.uv.sources]
-corecat-server = { url = "https://github.com/nda111/corecat/releases/download/v1.0.1/corecat_server-1.0.1-py3-none-any.whl" }
+corecat-server = { url = "https://github.com/nda111/corecat/releases/download/v1.2.0/corecat_server-1.2.0-py3-none-any.whl" }
 tabcat-server = { url = "https://github.com/nda111/tabcat/releases/download/v2.0.1/tabcat_server-2.0.1-py3-none-any.whl" }
 
 [dependency-groups]
