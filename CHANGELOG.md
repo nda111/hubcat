@@ -6,6 +6,14 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.3.1 (2026-12-14)
+
+**hubcat server** (now with **bibcat 2.0.1** and **pdfcat 2.0.3**; still **tabcat 2.0.2**, on **corecat 1.3.3**)
+- bibcat 2.0.1: a reference's PDFs reach the server whenever they can (retried until they're there), the others in a shared
+  collection can open its PDFs, and a PDF that's nowhere opens in pdfcat from where the paper is published.
+- pdfcat 2.0.3: adding a paper bibcat already has says it's already there, not "0 added".
+- No database change.
+
 ## 1.3.0 (2026-12-13)
 
 **Before you update:** the server's database moves to a new version the first time 1.3.0 starts. A copy of it is kept
