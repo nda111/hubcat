@@ -40,7 +40,8 @@ function Install-HubcatServer([bool]$Uninstall) {
     Stop-Server
     if (Get-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName $Task -Confirm:$false }
     $uv = Find-Uv
-    if ($uv) { & $uv tool uninstall $Name 2>$null | Out-Null }
+    # (uv says what it did on stderr, which Windows PowerShell 5.1 takes for an error when it's redirected: not stopped by it)
+    if ($uv) { $ErrorActionPreference = 'Continue'; & $uv tool uninstall $Name 2>&1 | Out-Null; $ErrorActionPreference = 'Stop' }
     Say "removed. Your data is still in $env:LOCALAPPDATA\$Name : delete that folder to remove it too."
     return
   }
