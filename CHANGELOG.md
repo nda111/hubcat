@@ -6,6 +6,18 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.2.0 (2026-12-13)
+
+**hubcat server** (now with **pdfcat 2.0.1** and **tabcat 2.0.1**, on **corecat 1.2.2**)
+- pdfcat comes with it: your bookshelf of PDFs on your own server, each account's apart, its saved pipelines and
+  signatures synced, and what you lock with your vault password kept locked (the server can't read it).
+- With your own site turned on, pdfcat's pages are there too, and its extension can open its viewer over a PDF's tab
+  from them.
+- corecat 1.2.2's fixes. No database change.
+
+**The hub (hubcat.ghyeok.com)**
+- The loading circle shown while a page first opens is in the middle of the screen, not near the top.
+
 ## 1.1.0 (2026-12-13)
 
 **hubcat server** (now on **corecat 1.2.0**; still **tabcat 2.0.1**)

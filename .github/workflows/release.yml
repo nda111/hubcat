@@ -103,7 +103,7 @@ jobs:
         shell: bash
         run: |
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:8070/api/core/hello && break; sleep 1; done
-          curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"tabcat"'
+          curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"tabcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"pdfcat"'
       - name: Removed again
         if: runner.os != 'Windows'
         run: |
@@ -146,7 +146,7 @@ jobs:
           docker run -d --name try -p 127.0.0.1:8070:8070 -e CORECAT_SITE_HUB=http://hub.localhost:8070 hubcat-server:try
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8070/api/core/hello && break; sleep 1; done
           curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"corecat":true'
-          curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"tabcat"'
+          curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"tabcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"pdfcat"'
           # (its own site's hub, from the pages in the image)
           curl -fs -H 'Host: hub.localhost:8070' http://127.0.0.1:8070/connect/ | grep -q 'id="root"'
           docker logs try | grep -q 'hubcat-server: data in /data'

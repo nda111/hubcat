@@ -12,7 +12,7 @@ description = "Your own hubcat server: the CSW Studio apps' accounts and data, o
 readme = "README.md"
 license = "AGPL-3.0-only"
 requires-python = ">=3.11"
-dependencies = ["corecat-server>=1,<2", "tabcat-server>=2,<3"]
+dependencies = ["corecat-server>=1.2.2,<2", "tabcat-server>=2,<3", "pdfcat-server>=2,<3"]
 
 [project.urls]
 Homepage = "https://hubcat.ghyeok.com"
@@ -36,8 +36,9 @@ artifacts = ["hubcat_server/web/**"]
 # metadata keeps the plain ranges above, as PyPI wants. To try a sibling folder's unreleased work, point at it locally and put
 # the URL back before committing.)
 [tool.uv.sources]
-corecat-server = { url = "https://github.com/nda111/corecat/releases/download/v1.2.0/corecat_server-1.2.0-py3-none-any.whl" }
+corecat-server = { url = "https://github.com/nda111/corecat/releases/download/v1.2.2/corecat_server-1.2.2-py3-none-any.whl" }
 tabcat-server = { url = "https://github.com/nda111/tabcat/releases/download/v2.0.1/tabcat_server-2.0.1-py3-none-any.whl" }
+pdfcat-server = { url = "https://github.com/nda111/pdfcat/releases/download/v2.0.1/pdfcat_server-2.0.1-py3-none-any.whl" }
 
 [dependency-groups]
 dev = ["httpx"]

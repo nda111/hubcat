@@ -1,7 +1,7 @@
 # hubcat server with Docker
 
 The image `ghcr.io/nda111/hubcat-server` runs on `linux/amd64` and `linux/arm64` (a PC, a NAS, a Raspberry Pi, an ARM Mac or
-server). It has the apps in it, as every hubcat release does (today: tabcat; [The apps in it](README.md#the-apps-in-it)).
+server). It has the apps in it, as every hubcat release does (today: tabcat and pdfcat; [The apps in it](README.md#the-apps-in-it)).
 Everything else about the server is in [README.md](README.md). Not using Docker: the installer or Python, in
 [README.md](README.md#install-and-run-it).
 

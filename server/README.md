@@ -10,7 +10,7 @@ It's [corecat](https://github.com/nda111/corecat)'s server core with hubcat's na
 ## The apps in it
 
 Every released app's plugin comes with each hubcat release, whichever way it's installed: nothing to add by hand. A new app,
-or a new version of one, comes in the next hubcat release after the app's own. Today: **tabcat**. Each release's
+or a new version of one, comes in the next hubcat release after the app's own. Today: **tabcat** and **pdfcat**. Each release's
 [CHANGELOG](../CHANGELOG.md) says which version of each app (and of corecat) it bundles; the admin page lists the apps running.
 
 ## Install and run it
@@ -114,7 +114,7 @@ without them), the hub's address says so.
 ## Working on it
 
 The server takes corecat's server and each app's plugin from their GitHub releases' wheels (`[tool.uv.sources]` in
-`pyproject.toml`); the wheel itself only says the ranges (`corecat-server>=1,<2`, `tabcat-server>=2,<3`). To
+`pyproject.toml`); the wheel itself only says the ranges (`corecat-server>=1.2.2,<2`, `tabcat-server>=2,<3`, `pdfcat-server>=2,<3`). To
 bundle a new release of one, change its URL there (and the range if its major version moved), then `uv lock`.
 
 ```sh
