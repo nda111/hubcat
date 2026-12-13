@@ -469,7 +469,7 @@ try:
         w.get_by_role('tab', name='Python').click(); w.wait_for_timeout(400)
         w.locator('#way-pane [data-code] button').click()
         python = w.evaluate('navigator.clipboard.readText()')
-        check(python == 'pip install hubcat-server\nhubcat-server', f'Python: pip, then the command, neither indented ({python!r})')
+        check(python == 'pip install -r https://github.com/nda111/hubcat/releases/latest/download/requirements.txt\nhubcat-server', f'Python: pip from the release\'s list, then the command, neither indented ({python!r})')
         wide.close()
         c = browser.new_context(viewport={'width': 280, 'height': 700})
         d = watch(c.new_page(), 'docs'); d.goto(f'{HUB}/docs/'); d.wait_for_selector('.code')

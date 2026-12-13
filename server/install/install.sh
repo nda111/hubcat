@@ -9,11 +9,12 @@
 # Run it again to update. `sh install.sh uninstall` stops it and removes it; the data stays (~/.local/share/hubcat-server).
 #
 # HUBCAT_SERVICE=none: install only, start nothing (run `hubcat-server` yourself).
-# HUBCAT_FIND_LINKS, HUBCAT_VERSION: where the wheels are, and which version (a release fills these in).
+# HUBCAT_VERSION: which release (the release fills it in). HUBCAT_REQUIREMENTS: another list of the wheels' addresses (a file or
+# a URL; by default the release's requirements.txt, each wheel's exact address on it: never by name from PyPI).
 set -eu
 
 VERSION="${HUBCAT_VERSION:-@VERSION@}"
-FIND_LINKS="${HUBCAT_FIND_LINKS:-https://github.com/nda111/hubcat/releases/expanded_assets/v$VERSION}"
+REQUIREMENTS="${HUBCAT_REQUIREMENTS:-https://github.com/nda111/hubcat/releases/download/v$VERSION/requirements.txt}"
 SERVICE="${HUBCAT_SERVICE:-auto}"
 PORT=8070
 NAME=hubcat-server
@@ -72,7 +73,13 @@ fi
 
 # 2. hubcat-server and the apps, from the release's files
 say "installing hubcat server $VERSION..."
-"$UV" tool install --force --python 3.12 --find-links "$FIND_LINKS" "$NAME==$VERSION"
+LIST="$(mktemp)"
+trap 'rm -f "$LIST"' EXIT
+case "$REQUIREMENTS" in
+  http://*|https://*) curl -fLsS "$REQUIREMENTS" -o "$LIST" || fail "couldn't get the release's list of files ($REQUIREMENTS)." ;;
+  *) cp "$REQUIREMENTS" "$LIST" ;;
+esac
+"$UV" tool install --force --python 3.12 --with-requirements "$LIST" "$NAME"
 BIN="$("$UV" tool dir --bin)/$NAME"
 [ -x "$BIN" ] || fail "hubcat-server wasn't installed where uv said ($BIN)."
 

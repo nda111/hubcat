@@ -29,15 +29,16 @@ Three ways, the same server in each:
   Run it again to update. To remove it (the data stays): `sh install.sh uninstall`, or `install.ps1 -Uninstall`. On Linux,
   to keep it running while you're signed out: `loginctl enable-linger $USER`.
 - **Docker**: see [DOCKER.md](DOCKER.md).
-- **Python** (3.11 or later), from PyPI, or without it from a release's own files:
+- **Python** (3.11 or later), from a release's wheels: its `requirements.txt` gives each one's exact address on it (the
+  server, corecat's server and each app's plugin). The newest release:
 
   ```sh
-  pip install hubcat-server
+  pip install -r https://github.com/nda111/hubcat/releases/latest/download/requirements.txt
   hubcat-server            # http://127.0.0.1:8070
   ```
 
-  Without PyPI: `pip install hubcat-server --find-links https://github.com/nda111/hubcat/releases/expanded_assets/v1.0.0`
-  (that release's wheels; another release, its tag in place of `v1.0.0`).
+  Another release: `https://github.com/nda111/hubcat/releases/download/vX.Y.Z/requirements.txt`. (Not on PyPI for now:
+  `pip install hubcat-server` by name gets nothing of ours.)
 
 Open it on the same computer and make the first account (the admin). To reach it from your other devices with HTTPS, use
 Tailscale (the admin page sets up `tailscale serve` on port 10000) or a reverse proxy of your own (`--public-url`).
@@ -102,7 +103,7 @@ without them), the hub's address says so.
 ## Working on it
 
 The server takes corecat's server and each app's plugin from their GitHub releases' wheels (`[tool.uv.sources]` in
-`pyproject.toml`); the wheel itself only says the ranges (`corecat-server>=1,<2`, `tabcat-server>=2,<3`), as PyPI wants. To
+`pyproject.toml`); the wheel itself only says the ranges (`corecat-server>=1,<2`, `tabcat-server>=2,<3`). To
 bundle a new release of one, change its URL there (and the range if its major version moved), then `uv lock`.
 
 ```sh
@@ -112,5 +113,5 @@ uv run hubcat-server --data-dir /tmp/hubcat-try --port 8795
 uv run python tests/test_server.py
 uv run python wheels.py                # dist/: hubcat-server's wheel, and the ones it bundles (what a release is made of)
 docker build -f Dockerfile -t hubcat-server dist                       # the image, from those
-HUBCAT_FIND_LINKS=$PWD/dist HUBCAT_VERSION=<the version> sh install/install.sh   # the installer, from those
+HUBCAT_REQUIREMENTS=$PWD/dist/requirements-local.txt HUBCAT_VERSION=<the version> sh install/install.sh   # the installer, from those
 ```

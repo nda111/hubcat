@@ -9,7 +9,8 @@
 # the data stays (%LOCALAPPDATA%\hubcat-server).
 #
 # $env:HUBCAT_SERVICE = 'none': install only, start nothing (run hubcat-server yourself).
-# $env:HUBCAT_FIND_LINKS, $env:HUBCAT_VERSION: where the wheels are, and which version (a release fills these in).
+# $env:HUBCAT_VERSION: which release (the release fills it in). $env:HUBCAT_REQUIREMENTS: another list of the wheels' addresses
+# (a file or a URL; by default the release's requirements.txt, each wheel's exact address on it: never by name from PyPI).
 #
 # (all of it in a function, run at the end: through irm | iex it runs in the person's own PowerShell, so it never says `exit`,
 # which would close their window, and keeps its settings to itself. A failure throws: -File then ends with exit code 1.)
@@ -17,7 +18,7 @@
 function Install-HubcatServer([bool]$Uninstall) {
   $ErrorActionPreference = 'Stop'
   $Version = if ($env:HUBCAT_VERSION) { $env:HUBCAT_VERSION } else { '@VERSION@' }
-  $FindLinks = if ($env:HUBCAT_FIND_LINKS) { $env:HUBCAT_FIND_LINKS } else { "https://github.com/nda111/hubcat/releases/expanded_assets/v$Version" }
+  $Requirements = if ($env:HUBCAT_REQUIREMENTS) { $env:HUBCAT_REQUIREMENTS } else { "https://github.com/nda111/hubcat/releases/download/v$Version/requirements.txt" }
   $Service = if ($env:HUBCAT_SERVICE) { $env:HUBCAT_SERVICE } else { 'auto' }
   $Port = 8070
   $Name = 'hubcat-server'
@@ -57,8 +58,13 @@ function Install-HubcatServer([bool]$Uninstall) {
   # 2. hubcat-server and the apps, from the release's files (stopped first: Windows won't replace a running program)
   Stop-Server
   Say "installing hubcat server $Version..."
-  & $uv tool install --force --python 3.12 --find-links $FindLinks "$Name==$Version"
-  if ($LASTEXITCODE -ne 0) { throw 'hubcat: the install failed (above).' }
+  $list = New-TemporaryFile
+  try {
+    if ($Requirements -match '^https?://') { Invoke-WebRequest -UseBasicParsing $Requirements -OutFile $list }
+    else { Copy-Item $Requirements $list -Force }
+    & $uv tool install --force --python 3.12 --with-requirements $list $Name
+    if ($LASTEXITCODE -ne 0) { throw 'hubcat: the install failed (above).' }
+  } finally { Remove-Item $list -ErrorAction SilentlyContinue }
   $bin = Join-Path (& $uv tool dir --bin) "$Name.exe"
   if (-not (Test-Path $bin)) { throw "hubcat: hubcat-server wasn't installed where uv said ($bin)." }
   if ($Service -eq 'none') { Say "installed: $bin. Start it with: & '$bin'"; return }

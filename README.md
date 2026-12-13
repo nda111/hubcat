@@ -65,15 +65,13 @@ today: tabcat). Three ways, as on [hubcat.ghyeok.com](https://hubcat.ghyeok.com/
     -p 127.0.0.1:8070:8070 -v hubcat-data:/data ghcr.io/nda111/hubcat-server
   ```
 
-- **Python** 3.11 or later:
+- **Python** 3.11 or later, from the newest release's wheels (the server and the apps in it; each release lists their
+  exact addresses in its `requirements.txt`):
 
   ```sh
-  pip install hubcat-server
+  pip install -r https://github.com/nda111/hubcat/releases/latest/download/requirements.txt
   hubcat-server
   ```
-
-  Without PyPI, from a release's own files (the same wheels, each release has them):
-  `pip install hubcat-server --find-links https://github.com/nda111/hubcat/releases/expanded_assets/v1.0.0`
 
 Then open `http://localhost:8070` on that computer and make the first account (the admin). To reach it from your other
 devices, put HTTPS in front: Tailscale (set up from the server's admin page) or a reverse proxy of your own. More in
@@ -117,8 +115,8 @@ uv run python brand/make.py    # the logos and icons again (from hubcat's folder
 
 - `main` is published to hubcat.ghyeok.com by `.github/workflows/pages.yml`.
 - `.github/workflows/release.yml` builds the wheels, the image and the installers, and tries each installer on Linux, macOS
-  and Windows (run by hand). For a `vX.Y.Z` tag it publishes them: the installers and the wheels on the release, the image
-  on GHCR, the wheels on PyPI (`hubcat-server`, and the `corecat-server` and `tabcat-server` it bundles).
+  and Windows (run by hand). For a `vX.Y.Z` tag it publishes them: the installers, the wheels and their `requirements.txt`
+  on the release, the image on GHCR. (Not on PyPI for now.)
 - The site's pages carry their Content-Security-Policy as a `<meta>` (GitHub Pages sets no headers). A `<meta>` can't say
   `frame-ancestors`, so `/hub/` answers only the apps' own origins, and the other pages show nothing inside a frame.
 

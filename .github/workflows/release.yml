@@ -4,7 +4,8 @@ name: Release
 #   - the installers, install.sh (macOS, Linux) and install.ps1 (Windows), on the release;
 #   - the image ghcr.io/nda111/hubcat-server (amd64, arm64; vX.Y.Z and latest);
 #   - the wheels: hubcat-server's, and the ones it bundles (corecat's server, each app's plugin, pinned in server/pyproject.toml),
-#     on the release and on PyPI (a version already there is skipped).
+#     on the release, with requirements.txt (each one's exact address there: `pip install -r` it, and the installers use it).
+#     Not on PyPI for now (its account is being recovered): never installed by name from there.
 # Run by hand: built and tested only, on Linux, macOS and Windows (publish left off; with publish, the image only). A vX.Y.Z tag
 # pushed: everything published. corecat and the apps come from their own releases' files, never from a checkout.
 on:
@@ -13,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Publish the image to GHCR (the release and PyPI are only for a tag)'
+        description: 'Publish the image to GHCR (the release is only for a tag)'
         type: boolean
         default: false
 
@@ -50,7 +51,7 @@ jobs:
       - name: Installers (this version in them)
         run: |
           mkdir -p release
-          cp server/dist/*.whl release/
+          cp server/dist/*.whl server/dist/requirements.txt release/
           for f in install.sh install.ps1; do sed "s/@VERSION@/${{ steps.version.outputs.version }}/" "server/install/$f" > "release/$f"; done
           ! grep -l '@VERSION@' release/install.*
       - uses: actions/upload-artifact@v4
@@ -84,12 +85,17 @@ jobs:
             for i in $(seq 1 20); do systemctl --user show-environment >/dev/null 2>&1 && break; sleep 1; done
             echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
           fi
-          HUBCAT_FIND_LINKS="$PWD/release" sh release/install.sh
+          # (the release's list, pointed at the files here)
+          sed "s#https://github.com/nda111/hubcat/releases/download/v$HUBCAT_VERSION/#file://$PWD/release/#" release/requirements.txt > local.txt
+          HUBCAT_REQUIREMENTS="$PWD/local.txt" sh release/install.sh
       - name: install.ps1
         if: runner.os == 'Windows'
         shell: powershell
         run: |
-          $env:HUBCAT_FIND_LINKS = "$PWD\release"
+          # (the release's list, pointed at the files here)
+          $here = 'file:///' + ($PWD.Path -replace '\\', '/') + '/release/'
+          (Get-Content release\requirements.txt) -replace "https://github.com/nda111/hubcat/releases/download/v$env:HUBCAT_VERSION/", $here | Set-Content local.txt
+          $env:HUBCAT_REQUIREMENTS = "$PWD\local.txt"
           # (as `irm ... | iex` runs it: in this PowerShell, not a script file)
           Get-Content -Raw release\install.ps1 | Invoke-Expression
           Get-ScheduledTask -TaskName 'hubcat server' | Format-List TaskName, State
@@ -163,7 +169,7 @@ jobs:
             ghcr.io/nda111/hubcat-server:${{ env.VERSION }}
             ghcr.io/nda111/hubcat-server:latest
 
-  # (a tag only, once the installers and the image were tried: the release's files, then PyPI)
+  # (a tag only, once the installers and the image were tried: the release's files)
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [build, installers, image]
@@ -180,22 +186,3 @@ jobs:
         run: |
           gh release upload "${GITHUB_REF_NAME}" release/* --clobber \
             || gh release create "${GITHUB_REF_NAME}" release/* --title "hubcat ${GITHUB_REF_NAME}" --notes "See CHANGELOG.md."
-
-  # (each package's PyPI trusted publisher is this workflow, in the environment pypi: hubcat-server, corecat-server, tabcat-server)
-  pypi:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: release
-    runs-on: ubuntu-latest
-    environment: pypi
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: release
-          path: release
-      - run: mkdir dist && cp release/*.whl dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          packages-dir: dist/
-          skip-existing: true

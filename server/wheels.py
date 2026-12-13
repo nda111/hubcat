@@ -3,12 +3,20 @@ server and each app's plugin), downloaded from the release URLs pyproject.toml p
 
 Run from server/, after `npm run build:server-web` at hubcat's root (the hub's pages for its own site, in the package):
     uv run python wheels.py
-The Docker image is built from that folder (docker build -f Dockerfile dist), release.yml attaches the same files to the
-release and puts them on PyPI, and the installers install them."""
-import pathlib, shutil, subprocess, sys, tomllib, urllib.request
+The Docker image is built from that folder (docker build -f Dockerfile dist), and release.yml attaches the same files to the
+release, with requirements.txt: each wheel's exact address on that release, which the installers and `pip install -r` install
+from (never by name from PyPI, where these names aren't ours yet). requirements-local.txt says the same of the files here
+(HUBCAT_REQUIREMENTS=dist/requirements-local.txt sh install/install.sh: the installer, tried on them)."""
+import json, pathlib, shutil, subprocess, sys, tomllib, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 DIST = HERE / 'dist'
+REPO = 'nda111/hubcat'
+
+
+def version() -> str:
+    """The repository's one version (its root package.json), as the release's tag has it"""
+    return json.loads((HERE.parent / 'package.json').read_text())['version']
 
 
 def pinned() -> dict[str, str]:
@@ -27,7 +35,12 @@ def main():
         print(f'{name}: {url}', flush=True)
         with urllib.request.urlopen(url, timeout=60) as r, open(to, 'wb') as f:
             shutil.copyfileobj(r, f)
-    print('\n'.join(sorted(p.name for p in DIST.glob('*.whl'))))
+    wheels = sorted(DIST.glob('*.whl'))
+    name = lambda w: w.name.split('-')[0].replace('_', '-')
+    base = f'https://github.com/{REPO}/releases/download/v{version()}/'
+    (DIST / 'requirements.txt').write_text(''.join(f'{name(w)} @ {base}{w.name}\n' for w in wheels))
+    (DIST / 'requirements-local.txt').write_text(''.join(f'{name(w)} @ {w.as_uri()}\n' for w in wheels))
+    print((DIST / 'requirements.txt').read_text(), end='')
 
 
 if __name__ == '__main__':

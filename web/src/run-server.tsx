@@ -13,7 +13,7 @@ import { Phrases } from './phrases'
 
 // The commands, line by line (kept out of the page's markup, whose indenting would get into them)
 const DOCKER = [`docker run -d --name hubcat --hostname hubcat \\`, `  --restart unless-stopped \\`, `  -p 127.0.0.1:${PORT}:${PORT} -v hubcat-data:/data \\`, `  ${IMAGE}`].join('\n')
-const PYTHON = [`pip install ${PACKAGE}`, PACKAGE].join('\n')
+const PYTHON = [`pip install -r ${download('requirements.txt')}`, PACKAGE].join('\n')
 
 /** The ways to run one (installer, Docker, Python), one at a time; this computer's installer first (install.ts) */
 export function RunServer() {
