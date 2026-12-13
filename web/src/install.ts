@@ -12,7 +12,7 @@ export const download = (file: string) => `${RELEASES}/latest/download/${file}`
 export type Installer = { os: Os[]; name: string; /** the release's file */ file: string; /** the line that fetches and runs it */ command: string }
 
 export const INSTALLERS: Installer[] = [
-  { os: ['macos', 'linux'], name: 'macOS, Linux', file: 'install.sh', command: `curl -LsSf ${download('install.sh')} | sh` },
+  { os: ['linux', 'macos'], name: 'Linux, macOS', file: 'install.sh', command: `curl -LsSf ${download('install.sh')} | sh` },
   { os: ['windows'], name: 'Windows', file: 'install.ps1',
     command: `irm ${download('install.ps1')} | iex` },
 ]

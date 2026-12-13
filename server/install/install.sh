@@ -1,5 +1,5 @@
 #!/bin/sh
-# hubcat server's installer for macOS and Linux:
+# hubcat server's installer for Linux and macOS:
 #   curl -LsSf https://github.com/nda111/hubcat/releases/latest/download/install.sh | sh
 # or download it and run `sh install.sh`. It
 #   1. installs uv (https://docs.astral.sh/uv/) if it isn't there: uv brings its own Python, nothing else is needed;
@@ -26,7 +26,7 @@ fail() { printf '%s\n' "hubcat: $*" >&2; exit 1; }
 case "$(uname -s)" in
   Linux) OS=linux ;;
   Darwin) OS=macos ;;
-  *) fail "this installer is for macOS and Linux. On Windows, use install.ps1." ;;
+  *) fail "this installer is for Linux and macOS. On Windows, use install.ps1." ;;
 esac
 
 UNIT="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$NAME.service"

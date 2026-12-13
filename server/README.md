@@ -17,12 +17,12 @@ or a new version of one, comes in the next hubcat release after the app's own. T
 
 Three ways, the same server in each:
 
-- **Installer** (macOS, Linux, Windows): installs it with [uv](https://docs.astral.sh/uv/), which brings its own Python;
+- **Installer** (Linux, macOS, Windows): installs it with [uv](https://docs.astral.sh/uv/), which brings its own Python;
   starts it now and whenever you sign in (a systemd user service, a launchd agent, a scheduled task: no administrator
   needed); opens `http://localhost:8070`.
 
   ```sh
-  curl -LsSf https://github.com/nda111/hubcat/releases/latest/download/install.sh | sh   # macOS, Linux (a terminal)
+  curl -LsSf https://github.com/nda111/hubcat/releases/latest/download/install.sh | sh   # Linux, macOS (a terminal)
   irm https://github.com/nda111/hubcat/releases/latest/download/install.ps1 | iex                     # Windows (PowerShell)
   ```
 
@@ -50,7 +50,7 @@ Everything it keeps is in its data folder: `~/.local/share/hubcat-server` (Windo
 
 When a newer hubcat is out, the admin page's version row says so. Each way updates to the new release's own wheels:
 
-- **Installer, macOS and Linux; Python (pip):** the admin page's *Update and restart*, opened on the server's computer. Or
+- **Installer, Linux and macOS; Python (pip):** the admin page's *Update and restart*, opened on the server's computer. Or
   run the installer again (`pip install --upgrade -r` the new `requirements.txt`).
 - **Installer, Windows:** run the installer again (Windows won't replace a running server's files, so the page says so).
 - **Docker:** pull the new image and make the container again ([DOCKER.md](DOCKER.md#updating)).

@@ -456,10 +456,10 @@ try:
         check(ends[0] <= ends[1] and mark, f'another way: the box grows to it with the page going down along, its end still in sight; the mark under the new tab ({ends}, {mark})')
         oses = w.eval_on_selector_all('#way-pane [data-os]', 'els => els.map((e) => e.dataset.os)')
         lines = w.eval_on_selector_all('#way-pane [data-code]', 'els => els.map((e) => e.textContent)')
-        check(tabs == ['Installer', 'Docker', 'Python'] and sorted(oses) == ['macos linux', 'windows']
+        check(tabs == ['Installer', 'Docker', 'Python'] and sorted(oses) == ['linux macos', 'windows']
               and any('curl -LsSf https://github.com/nda111/hubcat/releases/latest/download/install.sh | sh' in l for l in lines)
               and any('irm https://github.com/nda111/hubcat/releases/latest/download/install.ps1 | iex' in l for l in lines),
-              f'the ways: the installers first (macOS and Linux, Windows: their lines), Docker, Python ({tabs}, {oses})')
+              f'the ways: the installers first (Linux and macOS, Windows: their lines), Docker, Python ({tabs}, {oses})')
         w.get_by_role('tab', name='Docker').click(); w.wait_for_timeout(400)
         wide.grant_permissions(['clipboard-read', 'clipboard-write'], origin=HUB)
         w.locator('#way-pane [data-code] button').click()

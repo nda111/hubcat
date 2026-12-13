@@ -38,6 +38,13 @@
 .prose .code { background: var(--muted); border-radius: var(--radius-md); margin: .6rem 0; overflow: hidden; }
 .prose pre { padding: .8rem 1rem; font-size: .85rem; width: max-content; min-width: 100%; }
 .prose pre code { background: none; padding: 0; }
+/* (a command's colours, highlight.tsx: the command, flags, strings, addresses, the pipe and continuation, comments) */
+.tok-cmd { color: light-dark(#0a5bb8, #79b8ff); font-weight: 600; }
+.tok-flag { color: light-dark(#9a4d00, #ffab70); }
+.tok-str { color: light-dark(#18703a, #85e89d); }
+.tok-url { color: light-dark(#6b3fb8, #b392f0); }
+.tok-op { color: var(--muted-foreground); }
+.tok-com { color: var(--muted-foreground); font-style: italic; }
 
 /* The page scrolls in a ScrollArea (shell.tsx), not the window: no browser scroll bar, so a long page (privacy) is as wide as a short one */
 html, body { height: 100%; overflow: hidden; }

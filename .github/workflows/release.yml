@@ -1,7 +1,7 @@
 name: Release
 
 # A hubcat release: hubcat-server with the apps it bundles, three ways (the site's "run your own server" and the READMEs):
-#   - the installers, install.sh (macOS, Linux) and install.ps1 (Windows), on the release;
+#   - the installers, install.sh (Linux, macOS) and install.ps1 (Windows), on the release;
 #   - the image ghcr.io/nda111/hubcat-server (amd64, arm64; vX.Y.Z and latest);
 #   - the wheels: hubcat-server's, and the ones it bundles (corecat's server, each app's plugin, pinned in server/pyproject.toml),
 #     on the release, with requirements.txt (each one's exact address there: `pip install -r` it, and the installers use it).
@@ -180,9 +180,24 @@ jobs:
         with:
           name: release
           path: release
+      # (its notes: this version's section of CHANGELOG.md, then how to install and update (.github/release-notes.md))
+      - name: The release's notes
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          # (its lines run on, as GitHub shows a release's line breaks: an indented line joins the one before)
+          awk -v v="$v" '$0 ~ "^## "v"( |$)" {on=1; next} on && /^## / {exit} on' CHANGELOG.md \
+            | awk 'NR > 1 && /^  +[^ -]/ {sub(/^ +/, ""); line = line " " $0; next} NR > 1 {print line} {line = $0} END {print line}' > changes.md
+          test -s changes.md
+          awk 'FNR==NR {c = c $0 "\n"; next} /^<!--/ {next} $0 == "@CHANGES@" {printf "%s", c; next} {print}' changes.md .github/release-notes.md \
+            | sed "s/@VERSION@/$v/g" > notes.md
+          cat notes.md
       - name: The release's files (installers and wheels)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "${GITHUB_REF_NAME}" release/* --clobber \
-            || gh release create "${GITHUB_REF_NAME}" release/* --title "hubcat ${GITHUB_REF_NAME}" --notes "See CHANGELOG.md."
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" release/* --clobber
+            gh release edit "${GITHUB_REF_NAME}" --notes-file notes.md
+          else
+            gh release create "${GITHUB_REF_NAME}" release/* --title "hubcat ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          fi
