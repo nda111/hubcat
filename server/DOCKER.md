@@ -1,7 +1,9 @@
 # hubcat server with Docker
 
 The image `ghcr.io/nda111/hubcat-server` runs on `linux/amd64` and `linux/arm64` (a PC, a NAS, a Raspberry Pi, an ARM Mac or
-server). Everything else about the server is in [README.md](README.md).
+server). It has the apps in it, as every hubcat release does (today: tabcat; [The apps in it](README.md#the-apps-in-it)).
+Everything else about the server is in [README.md](README.md). Not using Docker: the installer or Python, in
+[README.md](README.md#install-and-run-it).
 
 ## Run it
 
@@ -46,3 +48,10 @@ pages.
 ## Updating
 
 `docker pull ghcr.io/nda111/hubcat-server:latest`, then make the container again (`docker compose up -d`). The data stays.
+A newer image brings the apps of its hubcat release too.
+
+## Building it yourself
+
+The image is made from a release's wheels (hubcat-server's and the ones it bundles), not from the source folders: in
+`server/`, after `npm run build:server-web` at hubcat's root, `uv run python wheels.py`, then `docker build -f Dockerfile -t
+hubcat-server dist` (or `docker compose up -d --build`).

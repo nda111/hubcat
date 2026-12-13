@@ -42,16 +42,42 @@ It's one of the CSW Studio family: [tabcat](https://github.com/nda111/tabcat) ke
 
 ## Getting started
 
-**Run a server** on a computer of yours (a desktop, a NAS, a small server). With Docker:
+**Run a server** on a computer of yours (a desktop, a NAS, a small server). The apps come with it: every released app's
+plugin is in each hubcat release (a new app, or a new version of one, comes in the next hubcat release after the app's own;
+today: tabcat). Three ways, as on [hubcat.ghyeok.com](https://hubcat.ghyeok.com/docs/):
 
-```sh
-docker run -d --name hubcat --hostname hubcat --restart unless-stopped \
-  -p 127.0.0.1:8070:8070 -v hubcat-data:/data ghcr.io/nda111/hubcat-server
-```
+- **Installer.** It installs the server with [uv](https://docs.astral.sh/uv/) (which brings its own Python), starts it now
+  and whenever you sign in, and opens it. Run it again to update.
 
-Open `http://localhost:8070` on that computer and make the first account (the admin). To reach it from your other devices,
-put HTTPS in front: Tailscale (set up from the server's admin page) or a reverse proxy of your own. More in
-[server/README.md](server/README.md) and [server/DOCKER.md](server/DOCKER.md).
+  ```sh
+  # macOS, Linux
+  curl -LsSf https://github.com/nda111/hubcat/releases/latest/download/install.sh | sh
+  ```
+  ```powershell
+  # Windows (PowerShell)
+  irm https://github.com/nda111/hubcat/releases/latest/download/install.ps1 | iex
+  ```
+
+- **Docker** ([server/DOCKER.md](server/DOCKER.md)):
+
+  ```sh
+  docker run -d --name hubcat --hostname hubcat --restart unless-stopped \
+    -p 127.0.0.1:8070:8070 -v hubcat-data:/data ghcr.io/nda111/hubcat-server
+  ```
+
+- **Python** 3.11 or later:
+
+  ```sh
+  pip install hubcat-server
+  hubcat-server
+  ```
+
+  Without PyPI, from a release's own files (the same wheels, each release has them):
+  `pip install hubcat-server --find-links https://github.com/nda111/hubcat/releases/expanded_assets/v1.0.0`
+
+Then open `http://localhost:8070` on that computer and make the first account (the admin). To reach it from your other
+devices, put HTTPS in front: Tailscale (set up from the server's admin page) or a reverse proxy of your own. More in
+[server/README.md](server/README.md).
 
 **Connect it** in any CSW Studio app (*Connect a server*), or at [hubcat.ghyeok.com](https://hubcat.ghyeok.com/#connection):
 give its address, sign in, and allow the connection. One connection is enough for every app in that browser.
@@ -64,13 +90,15 @@ devices: allow it.
 | Folder | What |
 |---|---|
 | `web/` | hubcat.ghyeok.com: the apps, connecting a server, docs and privacy (React, `@corecat/ui`), and `/hub/`, the hidden page every app puts in (`@corecat/client` only, built apart) |
-| `server/` | `hubcat-server`: corecat's server as hubcat (its name, logo, port 8070, Tailscale port 10000, releases), and the Docker image `ghcr.io/nda111/hubcat-server` |
+| `server/` | `hubcat-server`: corecat's server as hubcat (its name, logo, port 8070, Tailscale port 10000, releases) with the apps' plugins, the Docker image `ghcr.io/nda111/hubcat-server`, and the installers (`server/install`) |
 | `brand/` | The logos and icons, and `make.py`, which makes them: CSW Studio's for the site, hubcat's own for the server |
 
 ## Working on it
 
-corecat's folder sits beside this one (`../corecat`): the site and the server take corecat's from there. Python is managed
-with [uv](https://docs.astral.sh/uv/); `uv sync` here puts Node.js, npm and Playwright in `.venv`.
+The site and the server take corecat, and the server each app's plugin, from their GitHub releases' files (`web/package.json`,
+`server/pyproject.toml`): moved on as they release. To try a sibling folder's unreleased work, point at it locally and put
+the URL back before committing. Python is managed with [uv](https://docs.astral.sh/uv/); `uv sync` here puts Node.js, npm and
+Playwright in `.venv`.
 
 ```sh
 uv sync && export PATH=$PWD/.venv/bin:$PATH && npm install
@@ -82,13 +110,15 @@ npm run test:web               # the site in Chromium against hubcat's server: w
 cd server && uv sync
 uv run hubcat-server --data-dir /tmp/hubcat-try --port 8795
 uv run python tests/test_server.py
+uv run python wheels.py        # server/dist: a release's wheels (after npm run build:server-web)
 
 uv run python brand/make.py    # the logos and icons again (from hubcat's folder)
 ```
 
 - `main` is published to hubcat.ghyeok.com by `.github/workflows/pages.yml`.
-- `.github/workflows/release.yml` builds and tests the server's wheel and image (run by hand), and publishes them for a
-  `vX.Y.Z` tag.
+- `.github/workflows/release.yml` builds the wheels, the image and the installers, and tries each installer on Linux, macOS
+  and Windows (run by hand). For a `vX.Y.Z` tag it publishes them: the installers and the wheels on the release, the image
+  on GHCR, the wheels on PyPI (`hubcat-server`, and the `corecat-server` and `tabcat-server` it bundles).
 - The site's pages carry their Content-Security-Policy as a `<meta>` (GitHub Pages sets no headers). A `<meta>` can't say
   `frame-ancestors`, so `/hub/` answers only the apps' own origins, and the other pages show nothing inside a frame.
 

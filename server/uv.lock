@@ -53,7 +53,8 @@ wheels = [
 
 [[package]]
 name = "corecat-server"
-source = { editable = "../../corecat/server" }
+version = "1.0.0"
+source = { url = "https://github.com/nda111/corecat/releases/download/v1.0.0/corecat_server-1.0.0-py3-none-any.whl" }
 dependencies = [
     { name = "fastapi" },
     { name = "packaging" },
@@ -62,6 +63,9 @@ dependencies = [
     { name = "uvicorn" },
     { name = "websockets" },
     { name = "zeroconf" },
+]
+wheels = [
+    { url = "https://github.com/nda111/corecat/releases/download/v1.0.0/corecat_server-1.0.0-py3-none-any.whl", hash = "sha256:25ff6128455989a59b657538c40d711159366182d54c6e4c96a70eaadfaeeb67" },
 ]
 
 [package.metadata]
@@ -73,12 +77,6 @@ requires-dist = [
     { name = "uvicorn", specifier = ">=0.27" },
     { name = "websockets", specifier = ">=13" },
     { name = "zeroconf", specifier = ">=0.131" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "httpx" },
-    { name = "pyflakes" },
 ]
 
 [[package]]
@@ -141,6 +139,7 @@ name = "hubcat-server"
 source = { editable = "." }
 dependencies = [
     { name = "corecat-server" },
+    { name = "tabcat-server" },
 ]
 
 [package.dev-dependencies]
@@ -149,7 +148,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "corecat-server", editable = "../../corecat/server" }]
+requires-dist = [
+    { name = "corecat-server", url = "https://github.com/nda111/corecat/releases/download/v1.0.0/corecat_server-1.0.0-py3-none-any.whl" },
+    { name = "tabcat-server", url = "https://github.com/nda111/tabcat/releases/download/v2.0.0/tabcat_server-2.0.0-py3-none-any.whl" },
+]
 
 [package.metadata.requires-dev]
 dev = [{ name = "httpx" }]
@@ -408,6 +410,20 @@ sdist = { url = "https://files.pythonhosted.org/packages/48/bb/3d8757f21e9a53d90
 wheels = [
     { url = "https://files.pythonhosted.org/packages/88/2e/947cfe02def9371c07cd5bf5b6b61c829e9aecb9904db02a66cfafbc1eec/starlette-1.10.0-py3-none-any.whl", hash = "sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4", size = 80571, upload-time = "2026-10-24T15:04:10.371Z" },
 ]
+
+[[package]]
+name = "tabcat-server"
+version = "2.0.0"
+source = { url = "https://github.com/nda111/tabcat/releases/download/v2.0.0/tabcat_server-2.0.0-py3-none-any.whl" }
+dependencies = [
+    { name = "corecat-server" },
+]
+wheels = [
+    { url = "https://github.com/nda111/tabcat/releases/download/v2.0.0/tabcat_server-2.0.0-py3-none-any.whl", hash = "sha256:9c12e31424470f0bef26d257d641ed6d04adab32d23328de60f6c0c83d2963fc" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "corecat-server" }]
 
 [[package]]
 name = "typing-extensions"

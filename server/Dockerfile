@@ -1,6 +1,7 @@
-# hubcat server, as an image. Built from hubcat's folder, with corecat's beside it as a second context, once the site's build is
-# in the server's package (its own site's hub: `npm run build:server-web` at hubcat's root; without it, no hub pages):
-#   docker build --build-context corecat=../corecat -f server/Dockerfile -t hubcat-server .
+# hubcat server, as an image, with the apps it bundles. Built from the release's wheels (server/dist, made by wheels.py: hubcat's,
+# corecat's server and each app's plugin):
+#   npm run build:server-web            (at hubcat's root: the hub's pages for its own site, in the package)
+#   cd server && uv run python wheels.py && docker build -f Dockerfile -t hubcat-server dist
 #   docker run -d -p 127.0.0.1:8070:8070 -v hubcat-data:/data hubcat-server
 # Published as ghcr.io/nda111/hubcat-server for amd64 and arm64 (.github/workflows/release.yml). Everything it keeps (the
 # database, config.toml) is in /data, a volume of its own: a new image keeps it. It runs as an ordinary user (hubcat, uid 10001),
@@ -17,11 +18,9 @@ LABEL org.opencontainers.image.title="hubcat server" \
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_ROOT_USER_ACTION=ignore
 WORKDIR /build
-# (corecat's server, then hubcat's, which reads its version from the repository's package.json)
-COPY --from=corecat server ./corecat-server
-COPY package.json ./package.json
-COPY server ./server
-RUN pip install ./corecat-server ./server \
+# (the wheels only: their own dependencies come from PyPI)
+COPY *.whl ./
+RUN pip install ./*.whl \
  && useradd --uid 10001 --user-group --create-home --home-dir /home/hubcat hubcat \
  && mkdir /data && chown hubcat:hubcat /data \
  && rm -rf /build

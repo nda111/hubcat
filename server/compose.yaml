@@ -1,14 +1,12 @@
 # docker compose up -d (in this folder): hubcat server, started again after a crash or a reboot, its data in a volume of its own.
-# The image from GitHub's registry (amd64 and arm64); to build it here instead (corecat's folder beside hubcat's; `npm run build:server-web` at hubcat's
-# root first, for its own site's hub): docker compose up -d --build
+# The image from GitHub's registry (amd64 and arm64); to build it here instead, from the release's wheels (`npm run build:server-web` at
+# hubcat's root, then `uv run python wheels.py` here): docker compose up -d --build
 services:
   hubcat:
     image: ghcr.io/nda111/hubcat-server:latest
     build:
-      context: ..
-      dockerfile: server/Dockerfile
-      additional_contexts:
-        corecat: ../../corecat
+      context: dist
+      dockerfile: ../Dockerfile
     hostname: hubcat                 # (the name it gives itself, as the hub lists servers: not the container's id)
     restart: unless-stopped
     ports: ["127.0.0.1:8070:8070"]   # (this computer only: put HTTPS in front for others, see DOCKER.md)

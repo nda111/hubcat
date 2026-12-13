@@ -225,7 +225,7 @@ try:
         check(fold.get_attribute('aria-expanded') == 'false' and home.locator('#run-server-steps').count() == 0, 'How to run my own server: folded at first')
         fold.click()
         home.locator('#run-server-steps').wait_for()
-        check(fold.get_attribute('aria-expanded') == 'true' and 'docker run' in home.locator('#run-server-steps').text_content(), 'opened: the steps (docker, pip)')
+        check(fold.get_attribute('aria-expanded') == 'true' and 'install.sh | sh' in home.locator('#run-server-steps').text_content(), 'opened: the steps (the installers first)')
         check(until(lambda: home.evaluate("(e => Math.abs(e.scrollTop + e.clientHeight - e.scrollHeight) < 2)(document.querySelector('[data-scroller]'))"), 3), 'and the page down to its end')
         fold.click()
         check(until(lambda: home.locator('#run-server-steps').count() == 0, 3), 'and folded again')
@@ -444,9 +444,10 @@ try:
 
         # ---------- the docs' code: sideways, with our own thin bar ----------
         wide = browser.new_context(viewport={'width': 1280, 'height': 800})
-        w = watch(wide.new_page(), 'docs wide'); w.goto(f'{HUB}/'); w.click('#run-server > button'); w.locator('#run-server-steps .code').wait_for(); w.wait_for_timeout(700)
+        w = watch(wide.new_page(), 'docs wide'); w.goto(f'{HUB}/'); w.click('#run-server > button'); w.locator('#run-server-steps .code').first.wait_for(); w.wait_for_timeout(700)
         check(w.evaluate("[...document.querySelectorAll('#run-server-steps .scroll-x-list')].every((e) => e.scrollWidth <= e.clientWidth)"), 'How to run my own server, wide: its code fits, nothing to scroll')
         tabs = w.eval_on_selector_all('#run-steps [role=tab]', 'els => els.map((e) => e.textContent)')
+        w.get_by_role('tab', name='Docker').click(); w.wait_for_timeout(600)
         w.evaluate("(e => e.scrollTo({ top: e.scrollHeight, behavior: 'instant' }))(document.querySelector('[data-scroller]'))"); w.wait_for_timeout(300)
         w.get_by_role('tab', name='Installer').click()
         w.wait_for_timeout(600)
@@ -454,8 +455,11 @@ try:
         mark = w.evaluate("!!document.querySelector('#way-installer [aria-hidden].absolute')")
         check(ends[0] <= ends[1] and mark, f'another way: the box grows to it with the page going down along, its end still in sight; the mark under the new tab ({ends}, {mark})')
         oses = w.eval_on_selector_all('#way-pane [data-os]', 'els => els.map((e) => e.dataset.os)')
-        check(tabs == ['Docker', 'Python', 'Installer'] and sorted(oses) == ['linux', 'macos', 'windows'] and 'Coming with hubcat 1.0' in w.locator('#way-pane').text_content(),
-              f'the ways: Docker, Python, and the installers (Windows, macOS, Linux: not made yet) ({tabs}, {oses})')
+        lines = w.eval_on_selector_all('#way-pane [data-code]', 'els => els.map((e) => e.textContent)')
+        check(tabs == ['Installer', 'Docker', 'Python'] and sorted(oses) == ['macos linux', 'windows']
+              and any('curl -LsSf https://github.com/nda111/hubcat/releases/latest/download/install.sh | sh' in l for l in lines)
+              and any('irm https://github.com/nda111/hubcat/releases/latest/download/install.ps1 | iex' in l for l in lines),
+              f'the ways: the installers first (macOS and Linux, Windows: their lines), Docker, Python ({tabs}, {oses})')
         w.get_by_role('tab', name='Docker').click(); w.wait_for_timeout(400)
         wide.grant_permissions(['clipboard-read', 'clipboard-write'], origin=HUB)
         w.locator('#way-pane [data-code] button').click()

@@ -7,13 +7,37 @@ yours too.
 
 It's [corecat](https://github.com/nda111/corecat)'s server core with hubcat's name, logo and settings, and the apps' plugins.
 
-## Run it
+## The apps in it
 
-With Docker: see [DOCKER.md](DOCKER.md). From Python (3.11 or later):
+Every released app's plugin comes with each hubcat release, whichever way it's installed: nothing to add by hand. A new app,
+or a new version of one, comes in the next hubcat release after the app's own. Today: **tabcat**. Each release's
+[CHANGELOG](../CHANGELOG.md) says which version of each app (and of corecat) it bundles; the admin page lists the apps running.
 
-```sh
-hubcat-server            # http://127.0.0.1:8070
-```
+## Install and run it
+
+Three ways, the same server in each:
+
+- **Installer** (macOS, Linux, Windows): installs it with [uv](https://docs.astral.sh/uv/), which brings its own Python;
+  starts it now and whenever you sign in (a systemd user service, a launchd agent, a scheduled task: no administrator
+  needed); opens `http://localhost:8070`.
+
+  ```sh
+  curl -LsSf https://github.com/nda111/hubcat/releases/latest/download/install.sh | sh   # macOS, Linux (a terminal)
+  irm https://github.com/nda111/hubcat/releases/latest/download/install.ps1 | iex                     # Windows (PowerShell)
+  ```
+
+  Run it again to update. To remove it (the data stays): `sh install.sh uninstall`, or `install.ps1 -Uninstall`. On Linux,
+  to keep it running while you're signed out: `loginctl enable-linger $USER`.
+- **Docker**: see [DOCKER.md](DOCKER.md).
+- **Python** (3.11 or later), from PyPI, or without it from a release's own files:
+
+  ```sh
+  pip install hubcat-server
+  hubcat-server            # http://127.0.0.1:8070
+  ```
+
+  Without PyPI: `pip install hubcat-server --find-links https://github.com/nda111/hubcat/releases/expanded_assets/v1.0.0`
+  (that release's wheels; another release, its tag in place of `v1.0.0`).
 
 Open it on the same computer and make the first account (the admin). To reach it from your other devices with HTTPS, use
 Tailscale (the admin page sets up `tailscale serve` on port 10000) or a reverse proxy of your own (`--public-url`).
@@ -77,11 +101,16 @@ without them), the hub's address says so.
 
 ## Working on it
 
-corecat's folder sits beside hubcat's (`../../corecat`): the server takes corecat's from there.
+The server takes corecat's server and each app's plugin from their GitHub releases' wheels (`[tool.uv.sources]` in
+`pyproject.toml`); the wheel itself only says the ranges (`corecat-server>=1,<2`, `tabcat-server>=2,<3`), as PyPI wants. To
+bundle a new release of one, change its URL there (and the range if its major version moved), then `uv lock`.
 
 ```sh
 uv sync
 (cd .. && npm run build:server-web)    # the hub's pages for its own site, in the package (not in git)
 uv run hubcat-server --data-dir /tmp/hubcat-try --port 8795
 uv run python tests/test_server.py
+uv run python wheels.py                # dist/: hubcat-server's wheel, and the ones it bundles (what a release is made of)
+docker build -f Dockerfile -t hubcat-server dist                       # the image, from those
+HUBCAT_FIND_LINKS=$PWD/dist HUBCAT_VERSION=<the version> sh install/install.sh   # the installer, from those
 ```

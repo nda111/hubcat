@@ -1,5 +1,5 @@
-// How to get a hubcat server, in one place: the site's "How to run my own server" and /docs/ draw this. When hubcat's release
-// (release.yml) puts an installer on GitHub, give its file name here: the button then downloads the latest one of it.
+// How to get a hubcat server, in one place: the site's "How to run my own server" and /docs/ draw this. The installers are
+// hubcat's release files (server/install, put on each release by release.yml): the newest release's, by its fixed address.
 export const RELEASES = 'https://github.com/nda111/hubcat/releases'
 export const IMAGE = 'ghcr.io/nda111/hubcat-server'
 export const PACKAGE = 'hubcat-server'
@@ -7,15 +7,15 @@ export const PACKAGE = 'hubcat-server'
 export const PORT = 8070
 
 export type Os = 'windows' | 'macos' | 'linux'
-export type Installer = { os: Os; name: string; /** the release's file (latest); null: not made yet */ file: string | null }
+export const download = (file: string) => `${RELEASES}/latest/download/${file}`
+
+export type Installer = { os: Os[]; name: string; /** the release's file */ file: string; /** the line that fetches and runs it */ command: string }
 
 export const INSTALLERS: Installer[] = [
-  { os: 'windows', name: 'Windows', file: null },
-  { os: 'macos', name: 'macOS', file: null },
-  { os: 'linux', name: 'Linux', file: null },
+  { os: ['macos', 'linux'], name: 'macOS, Linux', file: 'install.sh', command: `curl -LsSf ${download('install.sh')} | sh` },
+  { os: ['windows'], name: 'Windows', file: 'install.ps1',
+    command: `irm ${download('install.ps1')} | iex` },
 ]
-
-export const download = (file: string) => `${RELEASES}/latest/download/${file}`
 
 /** The computer this page is open on, if it's one of those (for which installer to put first) */
 export function thisOs(): Os | null {
@@ -28,5 +28,4 @@ export function thisOs(): Os | null {
 }
 
 export type Way = 'installer' | 'docker' | 'python'
-/** The ways there are, the installer first once there's one */
-export const WAYS: Way[] = INSTALLERS.some((i) => i.file) ? ['installer', 'docker', 'python'] : ['docker', 'python', 'installer']
+export const WAYS: Way[] = ['installer', 'docker', 'python']

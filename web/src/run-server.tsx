@@ -3,7 +3,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowUpRight, ChevronDown, Download } from 'lucide-react'
-import { Button } from '@corecat/ui/components/button'
 import { transitions } from '@corecat/ui/motion'
 import { useScroller } from '@corecat/ui/components/scroll-area'
 import { t } from './i18n'
@@ -16,11 +15,11 @@ import { Phrases } from './phrases'
 const DOCKER = [`docker run -d --name hubcat --hostname hubcat \\`, `  --restart unless-stopped \\`, `  -p 127.0.0.1:${PORT}:${PORT} -v hubcat-data:/data \\`, `  ${IMAGE}`].join('\n')
 const PYTHON = [`pip install ${PACKAGE}`, PACKAGE].join('\n')
 
-/** The ways to run one (installer, Docker, Python), one at a time; the installers' downloads ready for when they're made (install.ts) */
+/** The ways to run one (installer, Docker, Python), one at a time; this computer's installer first (install.ts) */
 export function RunServer() {
   const [way, setWay] = useState<Way>(WAYS[0]!)
   const here = thisOs()
-  const installers = [...INSTALLERS].sort((a, b) => Number(b.os === here) - Number(a.os === here))
+  const installers = [...INSTALLERS].sort((a, b) => Number(!!here && b.os.includes(here)) - Number(!!here && a.os.includes(here)))
 
   // Another way chosen: the box it's in goes from the old one's height to the new one's, what's in them fading from one to the other,
   // and the mark under the tabs slides over. If the box's end was in sight, the page goes down with it as it grows, to keep it there.
@@ -72,16 +71,17 @@ export function RunServer() {
             {way === 'installer' && (
               <>
                 <p>{t.run.installer}</p>
-                <ul className="ruled m-0! list-none! border p-0! sm:grid-cols-3">
-                  {installers.map((i) => (
-                    <li key={i.os} className="flex flex-col items-start gap-2 p-4" data-os={i.os}>
+                {installers.map((i) => (
+                  <div key={i.file} className="flex flex-col gap-2" data-os={i.os.join(' ')}>
+                    <div className="flex items-baseline justify-between gap-3">
                       <span className="font-medium">{i.name}</span>
-                      {i.file
-                        ? <Button asChild size="sm"><a href={download(i.file)}><Download /><span data-w>{i.file}</span></a></Button>
-                        : <span className="text-sm text-muted-foreground">{t.run.soon}</span>}
-                    </li>
-                  ))}
-                </ul>
+                      <a href={download(i.file)} className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground hover:underline">
+                        <Download aria-hidden className="size-3.5 self-center" /><span data-w>{i.file}</span>
+                      </a>
+                    </div>
+                    <CodeBlock code={i.command} />
+                  </div>
+                ))}
                 <a href={RELEASES} target="_blank" rel="noopener" className="inline-flex items-center gap-1 self-start text-sm font-medium hover:underline">
                   {t.run.allReleases}<ArrowUpRight aria-hidden className="size-3.5" />
                 </a>

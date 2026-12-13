@@ -1,15 +1,19 @@
 name: Release
 
-# hubcat-server's wheel and image. Run by hand: built and tested only (publish left off). A vX.Y.Z tag pushed: the image to
-# ghcr.io/nda111/hubcat-server (amd64, arm64; vX.Y.Z and latest) and the wheel on the tag's GitHub release.
-# corecat is checked out beside hubcat, as on a developer's computer (the server takes corecat's from ../../corecat/server).
+# A hubcat release: hubcat-server with the apps it bundles, three ways (the site's "run your own server" and the READMEs):
+#   - the installers, install.sh (macOS, Linux) and install.ps1 (Windows), on the release;
+#   - the image ghcr.io/nda111/hubcat-server (amd64, arm64; vX.Y.Z and latest);
+#   - the wheels: hubcat-server's, and the ones it bundles (corecat's server, each app's plugin, pinned in server/pyproject.toml),
+#     on the release and on PyPI (a version already there is skipped).
+# Run by hand: built and tested only, on Linux, macOS and Windows (publish left off; with publish, the image only). A vX.Y.Z tag
+# pushed: everything published. corecat and the apps come from their own releases' files, never from a checkout.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Publish (the image to GHCR, the wheel to a release)'
+        description: 'Publish the image to GHCR (the release and PyPI are only for a tag)'
         type: boolean
         default: false
 
@@ -18,52 +22,125 @@ permissions:
   packages: write
 
 jobs:
-  server:
+  build:
     runs-on: ubuntu-latest
-    env:
-      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish == true }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: hubcat
-      - uses: actions/checkout@v4
-        with:
-          repository: nda111/corecat
-          path: corecat
       - uses: astral-sh/setup-uv@v6
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       # (the site's build in the server's package: its own site's hub, for those who turn it on)
       - name: The hub's pages, for the server
-        run: |
-          (cd corecat && npm ci)
-          (cd hubcat && npm ci && npm run build:server-web)
+        run: npm ci && npm run build:server-web
       - name: Version (the repository's package.json)
         id: version
-        run: echo "version=$(node -p "require('./hubcat/package.json').version")" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: The tag is the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "${GITHUB_REF_NAME}" = "v${{ steps.version.outputs.version }}"
       - name: Test
-        working-directory: hubcat/server
+        working-directory: server
         run: uv run python tests/test_server.py
-      - name: Wheel
-        working-directory: hubcat/server
-        run: uv build --wheel -o dist
+      - name: Wheels (hubcat-server's, and the ones it bundles)
+        working-directory: server
+        run: uv run python wheels.py
+      - name: Installers (this version in them)
+        run: |
+          mkdir -p release
+          cp server/dist/*.whl release/
+          for f in install.sh install.ps1; do sed "s/@VERSION@/${{ steps.version.outputs.version }}/" "server/install/$f" > "release/$f"; done
+          ! grep -l '@VERSION@' release/install.*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release/
+
+  # (each installer, as someone would run it, from the release's files: installed, started at sign-in, answering with the apps,
+  # then removed)
+  installers:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      HUBCAT_VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - name: install.sh
+        if: runner.os != 'Windows'
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            # (a user service manager, as a signed-in person has: a runner has none until lingering is on)
+            sudo loginctl enable-linger "$USER"
+            export XDG_RUNTIME_DIR=/run/user/$(id -u)
+            for i in $(seq 1 20); do systemctl --user show-environment >/dev/null 2>&1 && break; sleep 1; done
+            echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          fi
+          HUBCAT_FIND_LINKS="$PWD/release" sh release/install.sh
+      - name: install.ps1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:HUBCAT_FIND_LINKS = "$PWD\release"
+          # (as `irm ... | iex` runs it: in this PowerShell, not a script file)
+          Get-Content -Raw release\install.ps1 | Invoke-Expression
+          Get-ScheduledTask -TaskName 'hubcat server' | Format-List TaskName, State
+      - name: It answers, with the apps
+        shell: bash
+        run: |
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8070/api/core/hello && break; sleep 1; done
+          curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"tabcat"'
+      - name: Removed again
+        if: runner.os != 'Windows'
+        run: |
+          sh release/install.sh uninstall
+          sleep 3
+          ! curl -fs http://127.0.0.1:8070/api/core/hello
+      - name: Removed again (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File release\install.ps1 -Uninstall
+          Start-Sleep 3
+          if (Get-ScheduledTask -TaskName 'hubcat server' -ErrorAction SilentlyContinue) { throw 'the task is still there' }
+          try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:8070/api/core/hello | Out-Null; throw 'it still answers' } catch [System.Net.WebException] { }
+
+  image:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish == true }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: server/dist
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Image, built and tried (amd64)
         uses: docker/build-push-action@v6
         with:
-          context: hubcat
-          file: hubcat/server/Dockerfile
-          build-contexts: corecat=corecat
-          build-args: VERSION=${{ steps.version.outputs.version }}
+          context: server/dist
+          file: server/Dockerfile
+          build-args: VERSION=${{ env.VERSION }}
           load: true
           tags: hubcat-server:try
-      - name: The image answers
+      - name: The image answers, with the apps
         run: |
           docker run -d --name try -p 127.0.0.1:8070:8070 -e CORECAT_SITE_HUB=http://hub.localhost:8070 hubcat-server:try
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8070/api/core/hello && break; sleep 1; done
           curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"corecat":true'
+          curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"tabcat"'
           # (its own site's hub, from the pages in the image)
           curl -fs -H 'Host: hub.localhost:8070' http://127.0.0.1:8070/connect/ | grep -q 'id="root"'
           docker logs try | grep -q 'hubcat-server: data in /data'
@@ -77,18 +154,48 @@ jobs:
         if: env.PUBLISH == 'true'
         uses: docker/build-push-action@v6
         with:
-          context: hubcat
-          file: hubcat/server/Dockerfile
-          build-contexts: corecat=corecat
-          build-args: VERSION=${{ steps.version.outputs.version }}
+          context: server/dist
+          file: server/Dockerfile
+          build-args: VERSION=${{ env.VERSION }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ghcr.io/nda111/hubcat-server:${{ steps.version.outputs.version }}
+            ghcr.io/nda111/hubcat-server:${{ env.VERSION }}
             ghcr.io/nda111/hubcat-server:latest
-      - name: The wheel, on the tag's release
-        if: startsWith(github.ref, 'refs/tags/v')
+
+  # (a tag only, once the installers and the image were tried: the release's files, then PyPI)
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, installers, image]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - name: The release's files (installers and wheels)
         env:
           GH_TOKEN: ${{ github.token }}
-        working-directory: hubcat
-        run: gh release upload "${GITHUB_REF_NAME}" server/dist/*.whl --clobber || gh release create "${GITHUB_REF_NAME}" server/dist/*.whl --title "${GITHUB_REF_NAME}" --notes "See CHANGELOG.md."
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" release/* --clobber \
+            || gh release create "${GITHUB_REF_NAME}" release/* --title "hubcat ${GITHUB_REF_NAME}" --notes "See CHANGELOG.md."
+
+  # (each package's PyPI trusted publisher is this workflow, in the environment pypi: hubcat-server, corecat-server, tabcat-server)
+  pypi:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: release
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - run: mkdir dist && cp release/*.whl dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+          skip-existing: true
