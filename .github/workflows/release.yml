@@ -184,9 +184,9 @@ jobs:
       - name: The release's notes
         run: |
           v="${GITHUB_REF_NAME#v}"
-          # (its lines run on, as GitHub shows a release's line breaks: an indented line joins the one before)
+          # (its lines run on, as GitHub shows a release's line breaks: an indented line, or a paragraph's next line, joins the one before)
           awk -v v="$v" '$0 ~ "^## "v"( |$)" {on=1; next} on && /^## / {exit} on' CHANGELOG.md \
-            | awk 'NR > 1 && /^  +[^ -]/ {sub(/^ +/, ""); line = line " " $0; next} NR > 1 {print line} {line = $0} END {print line}' > changes.md
+            | awk 'NR > 1 && (/^  +[^ -]/ || (line != "" && /^[^ #|*`-]/)) {sub(/^ +/, ""); line = line " " $0; next} NR > 1 {print line} {line = $0} END {print line}' > changes.md
           test -s changes.md
           awk 'FNR==NR {c = c $0 "\n"; next} /^<!--/ {next} $0 == "@CHANGES@" {printf "%s", c; next} {print}' changes.md .github/release-notes.md \
             | sed "s/@VERSION@/$v/g" > notes.md
