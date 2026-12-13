@@ -47,7 +47,7 @@ plugin is in each hubcat release (a new app, or a new version of one, comes in t
 today: tabcat). Three ways, as on [hubcat.ghyeok.com](https://hubcat.ghyeok.com/docs/):
 
 - **Installer.** It installs the server with [uv](https://docs.astral.sh/uv/) (which brings its own Python), starts it now
-  and whenever you sign in, and opens it. Run it again to update.
+  and whenever you sign in, and opens it. To update: the admin page's button (macOS, Linux), or run it again (any system).
 
   ```sh
   # macOS, Linux

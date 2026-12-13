@@ -7,7 +7,8 @@
                   to the server shows in a chat app
   hub_web         the hub's pages for the server's own site, when it's turned on (--site-hub, --site-app: corecat's site.py):
                   hubcat.ghyeok.com's build, in the package (hubcat_server/web, made by `npm run build:server-web`)
-  releases        nda111/hubcat, the package hubcat-server in its server/ folder (the admin page's updates)
+  releases        nda111/hubcat, the package hubcat-server: the admin page's updates install a release's requirements.txt (its
+                  wheels' exact addresses); on Windows (installed by the installer) it says to run the installer again
 
 These come before corecat's own and after anything the person running it says (the command line, CORECAT_* in the
 environment, config.toml in the data folder): corecat.config.load. Everything else is corecat's: `hubcat-server --help`."""
@@ -18,7 +19,9 @@ from . import __version__
 NAME = 'hubcat'
 PORT = 8070
 TAILSCALE_PORT = 10000
-REPO, PACKAGE, SUBDIRECTORY = 'nda111/hubcat', 'hubcat-server', 'server'
+REPO, PACKAGE = 'nda111/hubcat', 'hubcat-server'
+# (the admin page's line on Windows, where an installed server can't replace itself: the installer again, as on the site)
+REINSTALL = 'irm https://github.com/nda111/hubcat/releases/latest/download/install.ps1 | iex'
 
 
 def defaults() -> dict:
@@ -31,7 +34,7 @@ def defaults() -> dict:
 def product():
     """corecat told it's hubcat: where its releases are (the admin page's updates). Its name and defaults: given to main."""
     from corecat import updates
-    updates.configure(repo=REPO, package=PACKAGE, subdirectory=SUBDIRECTORY, version=__version__)
+    updates.configure(repo=REPO, package=PACKAGE, version=__version__, requirements='requirements.txt', reinstall=REINSTALL)
 
 
 def main(argv=None):

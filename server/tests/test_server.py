@@ -50,8 +50,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check(C.load(tmp, port=9125, name=cli.NAME, defaults=d).port == 9125, '...and the command line before all')
 check(C.default_data_dir('hubcat').name == 'hubcat-server', f'its data folder: hubcat-server ({C.default_data_dir("hubcat")})')
 cli.product()
-check((updates.REPO, updates.PACKAGE, updates.SUBDIRECTORY, updates.VERSION) == ('nda111/hubcat', 'hubcat-server', 'server', __version__),
-      f"its releases: nda111/hubcat's, the package hubcat-server in server/ ({updates.REPO}, {updates.PACKAGE}, {updates.VERSION})")
+check((updates.REPO, updates.PACKAGE, updates.REQUIREMENTS, updates.VERSION) == ('nda111/hubcat', 'hubcat-server', 'requirements.txt', __version__)
+      and 'install.ps1 | iex' in updates.REINSTALL,
+      f"its releases: nda111/hubcat's, the package hubcat-server, from its requirements.txt; on Windows, the installer again ({updates.REPO}, {updates.PACKAGE}, {updates.VERSION})")
 
 # ---------- hubcat-server, run ----------
 data = tempfile.mkdtemp()

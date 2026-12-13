@@ -46,6 +46,17 @@ Tailscale (the admin page sets up `tailscale serve` on port 10000) or a reverse 
 Everything it keeps is in its data folder: `~/.local/share/hubcat-server` (Windows: `%LOCALAPPDATA%\hubcat-server`), or
 `--data-dir`. `hubcat-server --help` lists the rest (resetting a password, making an admin again...).
 
+## Updating
+
+When a newer hubcat is out, the admin page's version row says so. Each way updates to the new release's own wheels:
+
+- **Installer, macOS and Linux; Python (pip):** the admin page's *Update and restart*, opened on the server's computer. Or
+  run the installer again (`pip install --upgrade -r` the new `requirements.txt`).
+- **Installer, Windows:** run the installer again (Windows won't replace a running server's files, so the page says so).
+- **Docker:** pull the new image and make the container again ([DOCKER.md](DOCKER.md#updating)).
+
+The data stays, whichever way.
+
 ## Settings
 
 hubcat's own defaults (in `hubcat_server/cli.py`): port **8070**, Tailscale port **10000**, hubcat's logo. Anything you say
