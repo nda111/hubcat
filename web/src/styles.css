@@ -48,8 +48,6 @@
 
 /* The page scrolls in a ScrollArea (shell.tsx), not the window: no browser scroll bar, so a long page (privacy) is as wide as a short one */
 html, body { height: 100%; overflow: hidden; }
-/* A page's first loading circle (its index.html's, in #root, whose height is its content's): in the middle of the screen, not 200px at the top */
-#root > .corecat-loading { min-height: 100dvh; }
 /* (the hero's buttons to a section below: slid down to it) */
 @media (prefers-reduced-motion: no-preference) { [data-scroller] { scroll-behavior: smooth; } }
 /* (where it's scrolled to is ours to keep (the folds, the tabs): not the browser's guess at what to hold in place as what's above changes) */

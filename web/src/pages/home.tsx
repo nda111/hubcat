@@ -37,7 +37,7 @@ function Section({ id, title, lead, close, children }: { id: string; title: stri
   )
 }
 
-const cell = 'group flex h-full flex-col gap-4 p-6 outline-none transition-colors duration-200 hover:bg-card focus-visible:bg-card focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 sm:p-8'
+const cell = 'group flex h-full flex-col gap-4 p-6 outline-none transition-colors duration-200 hover:bg-card focus-visible:bg-card sm:p-8'
 
 function Home() {
   const own = useOwnSite()  // (a server's own site: the apps open at its addresses for them)
@@ -75,7 +75,7 @@ function Home() {
                 </span>
                 <span className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-2 text-sm font-medium">
                   <a href={appHref(name, own)} data-open target="_blank" rel="noopener" style={{ color: 'var(--app)' }}
-                    className="inline-flex items-center gap-1 outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-[3px] focus-visible:after:ring-inset focus-visible:after:ring-ring/50">
+                    className="inline-flex items-center gap-1 outline-none after:absolute after:inset-0 after:content-['']">
                     {t.openApp(name)}<ArrowUpRight aria-hidden className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </a>
                   <a href={`https://github.com/nda111/${name}`} data-source target="_blank" rel="noopener"

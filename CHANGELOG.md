@@ -6,6 +6,25 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.3.0 (2026-12-13)
+
+**Before you update:** the server's database moves to a new version the first time 1.3.0 starts. A copy of it is kept
+first (`hubcat.db.v4.bak`, beside it in the data folder). After that, hubcat 1.2.0 or older can't open the database;
+to go back, put that copy in its place.
+
+**hubcat server** (now with **tabcat 2.0.2**, **pdfcat 2.0.2** and **bibcat 2.0.0**, on **corecat 1.3.3**)
+- bibcat comes with it: your reference library on your own server, its attached PDFs kept there, collections shared
+  with other accounts, and references sent from one account to another. pdfcat's "to bibcat" adds a PDF's reference
+  straight to your bibcat.
+- Sharing and the mailbox are for any app now, not only tabcat's workspaces.
+- With your own site turned on, bibcat's pages are there too, beside tabcat's and pdfcat's.
+- tabcat 2.0.2 and pdfcat 2.0.2: their fixes, and the shared account window.
+
+**The hub (hubcat.ghyeok.com)**
+- When an app asks another (pdfcat sending to bibcat) and no page of it is open, the hub says so at once, so the other
+  app's tab opens without a wait.
+- The loading circle fades in and out. No focus rings: what has the keyboard's focus shows by its background.
+
 ## 1.2.0 (2026-12-13)
 
 **hubcat server** (now with **pdfcat 2.0.1** and **tabcat 2.0.1**, on **corecat 1.2.2**)

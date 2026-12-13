@@ -56,7 +56,7 @@ export function RunServer() {
       <div role="tablist" aria-label={t.runOwn} className="flex gap-1 border-b">
         {WAYS.map((w) => (
           <button key={w} type="button" role="tab" id={`way-${w}`} aria-selected={way === w} aria-controls="way-pane" onClick={() => choose(w)}
-            className="relative px-3 py-2 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-selected:font-medium aria-selected:text-foreground">
+            className="relative px-3 py-2 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground aria-selected:font-medium aria-selected:text-foreground">
             <span data-w>{t.run.ways[w]}</span>
             {way === w && <motion.span layoutId="way-mark" aria-hidden className="absolute inset-x-0 -bottom-px h-0.5 bg-foreground" transition={transitions.base} />}
           </button>
@@ -124,7 +124,7 @@ export function RunServerFold() {
   return (
     <div className="border" id="run-server">
       <button type="button" aria-expanded={open} aria-controls="run-server-steps" onClick={() => { going.current = null; setOpen(!open) }}
-        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left font-medium transition-colors duration-150 hover:bg-card focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 outline-none">
+        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left font-medium transition-colors duration-150 hover:bg-card outline-none">
         <span data-w>{t.runOwn}</span>
         <ChevronDown aria-hidden className={`size-4 text-muted-foreground transition-transform duration-200 ease-(--ease-out-soft) ${open ? 'rotate-180' : ''}`} />
       </button>

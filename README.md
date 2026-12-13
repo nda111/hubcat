@@ -44,7 +44,7 @@ It's one of the CSW Studio family: [tabcat](https://github.com/nda111/tabcat) ke
 
 **Run a server** on a computer of yours (a desktop, a NAS, a small server). The apps come with it: every released app's
 plugin is in each hubcat release (a new app, or a new version of one, comes in the next hubcat release after the app's own;
-today: tabcat and pdfcat). Three ways, as on [hubcat.ghyeok.com](https://hubcat.ghyeok.com/docs/):
+today: tabcat, pdfcat and bibcat). Three ways, as on [hubcat.ghyeok.com](https://hubcat.ghyeok.com/docs/):
 
 - **Installer.** It installs the server with [uv](https://docs.astral.sh/uv/) (which brings its own Python), starts it now
   and whenever you sign in, and opens it. To update: the admin page's button (Linux, macOS), or run it again (any system).
