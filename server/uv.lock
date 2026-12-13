@@ -150,7 +150,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "corecat-server", url = "https://github.com/nda111/corecat/releases/download/v1.0.1/corecat_server-1.0.1-py3-none-any.whl" },
-    { name = "tabcat-server", url = "https://github.com/nda111/tabcat/releases/download/v2.0.0/tabcat_server-2.0.0-py3-none-any.whl" },
+    { name = "tabcat-server", url = "https://github.com/nda111/tabcat/releases/download/v2.0.1/tabcat_server-2.0.1-py3-none-any.whl" },
 ]
 
 [package.metadata.requires-dev]
@@ -413,17 +413,17 @@ wheels = [
 
 [[package]]
 name = "tabcat-server"
-version = "2.0.0"
-source = { url = "https://github.com/nda111/tabcat/releases/download/v2.0.0/tabcat_server-2.0.0-py3-none-any.whl" }
+version = "2.0.1"
+source = { url = "https://github.com/nda111/tabcat/releases/download/v2.0.1/tabcat_server-2.0.1-py3-none-any.whl" }
 dependencies = [
     { name = "corecat-server" },
 ]
 wheels = [
-    { url = "https://github.com/nda111/tabcat/releases/download/v2.0.0/tabcat_server-2.0.0-py3-none-any.whl", hash = "sha256:9c12e31424470f0bef26d257d641ed6d04adab32d23328de60f6c0c83d2963fc" },
+    { url = "https://github.com/nda111/tabcat/releases/download/v2.0.1/tabcat_server-2.0.1-py3-none-any.whl", hash = "sha256:1bcf21df9a3a6b0c9f7de0cd5099f786251796699274f892ad257534eb7f8fa9" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "corecat-server" }]
+requires-dist = [{ name = "corecat-server", specifier = ">=1,<2" }]
 
 [[package]]
 name = "typing-extensions"
