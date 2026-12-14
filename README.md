@@ -128,4 +128,7 @@ uv run python brand/make.py    # the logos and icons again (from hubcat's folder
 
 ## Licence
 
-[AGPL-3.0-only](LICENSE).
+© 2026 Yu Geunhyeok. [AGPL-3.0-only](LICENSE).
+
+The site and the server's own pages carry corecat's fonts, Archivo and Pretendard, under the SIL Open Font License 1.1 (their
+licences beside them, in [corecat's `ui/src/fonts/`](https://github.com/nda111/corecat/tree/main/ui/src/fonts)).
