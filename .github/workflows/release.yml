@@ -136,7 +136,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     env:
-      PUBLISH: ${{ env.TAG != '' || inputs.publish == true }}
+      PUBLISH: ${{ (inputs.tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '') != '' || inputs.publish == true }}
       VERSION: ${{ needs.build.outputs.version }}
     steps:
       - uses: actions/checkout@v4
