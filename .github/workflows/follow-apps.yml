@@ -1,0 +1,104 @@
+name: Follow the apps
+
+# A newer release of an app hubcat bundles, taken as it is, is a hubcat patch release of its own, with nobody at it: every hour
+# (or by hand) server/follow.py looks at each app's newest GitHub release. If one can be bundled as it is (its plugin's wheel
+# there, in hubcat's range for it, on the corecat hubcat pins), it's pinned, locked and tested, hubcat's version goes up by a
+# patch with a CHANGELOG section that says so, main gets that commit and its vX.Y.Z tag, and release.yml publishes it (called
+# from here: a tag pushed with this workflow's token wouldn't start it).
+#
+# Never done here, but told in an issue: an app's new major, an app that needs a newer corecat, and hubcat's own server changes
+# not yet released (a person releases those, with what they say). corecat itself is moved by hand.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+  issues: write
+
+concurrency:
+  group: follow-apps
+  cancel-in-progress: false
+
+jobs:
+  follow:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: What the apps have released
+        id: look
+        working-directory: server
+        run: |
+          uv run --no-project --with packaging python follow.py > ../found.json
+          cat ../found.json
+          echo "moved=$(jq '.moved | length' ../found.json)" >> "$GITHUB_OUTPUT"
+      # (what can't be taken as it is: an issue each, once, until someone closes it)
+      - name: What waits for a person
+        run: |
+          jq -c '.held[]' found.json | while read -r h; do
+            title="Bundle $(jq -r .app <<<"$h") $(jq -r .version <<<"$h") by hand"
+            gh issue list --state open --search "in:title \"$title\"" --json title -q '.[].title' | grep -qxF "$title" && continue
+            gh issue create --title "$title" --body "follow-apps.yml held it: $(jq -r .why <<<"$h")."
+          done
+      # (hubcat's own server changes since the last release go out with what they say, by a person: not under an app's patch)
+      - name: Nothing of hubcat's own waiting
+        id: own
+        if: steps.look.outputs.moved != '0'
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'v*')
+          own=$(git diff --name-only "$last" HEAD -- server ':!server/pyproject.toml' ':!server/uv.lock' ':!server/follow.py' | head -20)
+          if [ -n "$own" ]; then
+            title="Release hubcat by hand: server changes since $last"
+            gh issue list --state open --search "in:title \"$title\"" --json title -q '.[].title' | grep -qxF "$title" \
+              || gh issue create --title "$title" --body "Newer apps are out, but hubcat's server changed since $last and isn't released: $(echo $own | tr ' ' ',')."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Pinned, locked, versioned
+        id: bump
+        if: steps.own.outputs.go == 'true'
+        run: |
+          npm version patch --no-git-tag-version >/dev/null
+          v=$(node -p "require('./package.json').version")
+          (cd server && uv run --no-project --with packaging python follow.py --apply --version "$v" > /dev/null && uv lock)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          git diff --stat
+      - name: Tested (the server, with the hub's pages)
+        if: steps.own.outputs.go == 'true'
+        run: |
+          npm ci && npm run build:server-web
+          cd server && uv run python tests/test_server.py
+      - name: Committed and tagged
+        id: release
+        if: steps.own.outputs.go == 'true'
+        run: |
+          v=${{ steps.bump.outputs.version }}
+          apps=$(jq -r '[.moved[] | "\(.app) \(.to)"] | join(", ")' found.json)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package.json package-lock.json CHANGELOG.md server/pyproject.toml server/uv.lock
+          git commit -m "Bundle $apps in hubcat $v" -m "Found by follow-apps.yml: the newer apps' releases, taken as they are."
+          git tag "v$v"
+          git push origin HEAD:main "v$v"
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: follow
+    if: needs.follow.outputs.tag != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.follow.outputs.tag }}
+    secrets: inherit

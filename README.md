@@ -123,6 +123,10 @@ uv run python brand/make.py    # the logos and icons again (from hubcat's folder
 - `.github/workflows/release.yml` builds the wheels, the image and the installers, and tries each installer on Linux, macOS
   and Windows (run by hand). For a `vX.Y.Z` tag it publishes them: the installers, the wheels and their `requirements.txt`
   on the release, the image on GHCR. (Not on PyPI for now.)
+- `.github/workflows/follow-apps.yml` follows the apps: every hour it looks for a newer release of each app it bundles
+  (`server/follow.py`). One it can take as it is (in hubcat's range for it, on the corecat hubcat pins) becomes a hubcat patch
+  release by itself: pinned, tested, a CHANGELOG section, the tag, and release.yml. A new major, a newer corecat, or hubcat's
+  own unreleased server changes open an issue instead: those are released by hand.
 - The site's pages carry their Content-Security-Policy as a `<meta>` (GitHub Pages sets no headers). A `<meta>` can't say
   `frame-ancestors`, so `/hub/` answers only the apps' own origins, and the other pages show nothing inside a frame.
 

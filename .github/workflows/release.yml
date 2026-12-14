@@ -7,10 +7,17 @@ name: Release
 #     on the release, with requirements.txt (each one's exact address there: `pip install -r` it, and the installers use it).
 #     Not on PyPI for now (its account is being recovered): never installed by name from there.
 # Run by hand: built and tested only, on Linux, macOS and Windows (publish left off; with publish, the image only). A vX.Y.Z tag
-# pushed: everything published. corecat and the apps come from their own releases' files, never from a checkout.
+# pushed: everything published. Called by follow-apps.yml with the tag it pushed (its token's push doesn't start this): the same.
+# corecat and the apps come from their own releases' files, never from a checkout.
 on:
   push:
     tags: ['v*']
+  workflow_call:
+    inputs:
+      tag:
+        description: 'The vX.Y.Z tag to release'
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       publish:
@@ -22,6 +29,10 @@ permissions:
   contents: write
   packages: write
 
+# (the tag released: pushed, or given by follow-apps.yml; none when run by hand)
+env:
+  TAG: ${{ inputs.tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,6 +40,8 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.ref }}
       - uses: astral-sh/setup-uv@v6
       - uses: actions/setup-node@v4
         with:
@@ -40,8 +53,8 @@ jobs:
         id: version
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: The tag is the version
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: test "${GITHUB_REF_NAME}" = "v${{ steps.version.outputs.version }}"
+        if: env.TAG != ''
+        run: test "$TAG" = "v${{ steps.version.outputs.version }}"
       - name: Test
         working-directory: server
         run: uv run python tests/test_server.py
@@ -123,10 +136,12 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     env:
-      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish == true }}
+      PUBLISH: ${{ env.TAG != '' || inputs.publish == true }}
       VERSION: ${{ needs.build.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.ref }}
       - uses: actions/download-artifact@v4
         with:
           name: release
@@ -171,11 +186,13 @@ jobs:
 
   # (a tag only, once the installers and the image were tried: the release's files)
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: inputs.tag != '' || startsWith(github.ref, 'refs/tags/v')
     needs: [build, installers, image]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.ref }}
       - uses: actions/download-artifact@v4
         with:
           name: release
@@ -183,7 +200,7 @@ jobs:
       # (its notes: this version's section of CHANGELOG.md, then how to install and update (.github/release-notes.md))
       - name: The release's notes
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v="${TAG#v}"
           # (its lines run on, as GitHub shows a release's line breaks: an indented line, or a paragraph's next line, joins the one before)
           awk -v v="$v" '$0 ~ "^## "v"( |$)" {on=1; next} on && /^## / {exit} on' CHANGELOG.md \
             | awk 'NR > 1 && (/^  +[^ -]/ || (line != "" && /^[^ #|*`-]/)) {sub(/^ +/, ""); line = line " " $0; next} NR > 1 {print line} {line = $0} END {print line}' > changes.md
@@ -195,9 +212,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" release/* --clobber
-            gh release edit "${GITHUB_REF_NAME}" --notes-file notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
           else
-            gh release create "${GITHUB_REF_NAME}" release/* --title "hubcat ${GITHUB_REF_NAME#v}" --notes-file notes.md
+            gh release create "$TAG" release/* --title "hubcat ${TAG#v}" --notes-file notes.md
           fi
