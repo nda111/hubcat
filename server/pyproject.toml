@@ -39,7 +39,7 @@ artifacts = ["hubcat_server/web/**"]
 corecat-server = { url = "https://github.com/nda111/corecat/releases/download/v1.4.0/corecat_server-1.4.0-py3-none-any.whl" }
 tabcat-server = { url = "https://github.com/nda111/tabcat/releases/download/v2.0.3/tabcat_server-2.0.3-py3-none-any.whl" }
 pdfcat-server = { url = "https://github.com/nda111/pdfcat/releases/download/v2.0.4/pdfcat_server-2.0.4-py3-none-any.whl" }
-bibcat-server = { url = "https://github.com/nda111/bibcat/releases/download/v2.0.2/bibcat_server-2.0.2-py3-none-any.whl" }
+bibcat-server = { url = "https://github.com/nda111/bibcat/releases/download/v2.0.3/bibcat_server-2.0.3-py3-none-any.whl" }
 
 [dependency-groups]
 dev = ["httpx"]
