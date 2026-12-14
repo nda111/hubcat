@@ -6,6 +6,21 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.3.2 (2026-12-14)
+
+**hubcat server** (now with **tabcat 2.0.3**, **pdfcat 2.0.4** and **bibcat 2.0.2**, on **corecat 1.4.0**)
+- The admin page shows hubcat's version (with corecat's beside it). After "Update and restart" it loads again as soon as the
+  server is back. Updating from 1.3.1 still waits its 90 seconds this once, since the page doing the waiting is 1.3.1's.
+- tabcat 2.0.3: the open tabs panel folds and opens smoothly, and the account and mailbox buttons are the shared ones.
+- pdfcat 2.0.4 and bibcat 2.0.2: their fixes. bibcat's shared mark has a "Shared" column of its own.
+- The apps' extensions keep reaching your server's own site after they're updated or reloaded.
+- No database change.
+
+**The hub (hubcat.ghyeok.com)**
+- On a phone, the connection table no longer cuts off its values. The labels take less room when the values need it, and what
+  still doesn't fit scrolls sideways, with the same give at its ends as the page.
+- Install commands that don't fit scroll the same way.
+
 ## 1.3.1 (2026-12-14)
 
 **hubcat server** (now with **bibcat 2.0.1** and **pdfcat 2.0.3**; still **tabcat 2.0.2**, on **corecat 1.3.3**)

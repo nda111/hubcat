@@ -114,7 +114,7 @@ without them), the hub's address says so.
 ## Working on it
 
 The server takes corecat's server and each app's plugin from their GitHub releases' wheels (`[tool.uv.sources]` in
-`pyproject.toml`); the wheel itself only says the ranges (`corecat-server>=1.3.3,<2`, `tabcat-server>=2,<3`, `pdfcat-server>=2,<3`, `bibcat-server>=2,<3`). To
+`pyproject.toml`); the wheel itself only says the ranges (`corecat-server>=1.4.0,<2`, `tabcat-server>=2,<3`, `pdfcat-server>=2,<3`, `bibcat-server>=2,<3`). To
 bundle a new release of one, change its URL there (and the range if its major version moved), then `uv lock`.
 
 ```sh

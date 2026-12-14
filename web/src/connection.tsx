@@ -19,9 +19,38 @@ type Connected = ReturnType<typeof connection>  // (what this browser is connect
 import { lang, t } from './i18n'
 import { backApp } from './back'
 import { Phrases } from './phrases'
+import { ScrollX } from './scroll-x'
 
 /** The room the Connect button's spinner turns in: the spinner (size-7) and the gap before it */
 const SPIN = 36
+
+/** The connection table's first column (the labels): 8rem where there's room, narrower as the values need it, down to the widest
+ *  label on one line (or, past 40% of the row, to the labels' longest word: they wrap then). What still doesn't fit of a value scrolls sideways (ScrollX). One width for all the rows (a subgrid) */
+const LABELS = 128
+function useLabelColumn(was: unknown) {
+  const table = useRef<HTMLDListElement>(null)
+  useEffect(() => {
+    const dl = table.current
+    if (!dl) return
+    const fit = () => {
+      const labels = [...dl.querySelectorAll('dt')], values = [...dl.querySelectorAll<HTMLElement>('[data-value]')]
+      if (!labels.length) return
+      const width = (e: HTMLElement, as: string) => { e.style.width = as; const w = e.offsetWidth; e.style.width = ''; return w }
+      const widest = Math.max(...labels.map((e) => width(e, 'max-content'))), word = Math.max(...labels.map((e) => width(e, 'min-content')))
+      const value = Math.max(...values.map((e) => e.offsetWidth))
+      const style = getComputedStyle(dl), room = dl.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      const gap = parseFloat(getComputedStyle(labels[0]!.parentElement!).columnGap) || 0
+      // (the labels on one line, unless that's more than 40% of the row: only then do they wrap, down to their longest word)
+      const column = Math.max(word, Math.min(widest, room * 0.4), Math.min(Math.max(LABELS, widest), room - gap - value))
+      dl.style.gridTemplateColumns = `${Math.ceil(column)}px minmax(0, 1fr)`
+    }
+    const sized = new ResizeObserver(fit)
+    sized.observe(dl)
+    fit()
+    return () => sized.disconnect()
+  }, [was])
+  return table
+}
 
 const RECENT = 'hubcat.recent'
 const recent = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT) ?? '[]') } catch { return [] } }
@@ -167,8 +196,9 @@ export function Connection({ title, level, lead, back, bare }: Props) {
   const heading: ReactNode = bare ? null : <H className={level === 'h1' ? 'text-2xl font-semibold tracking-tight' : 'text-xl font-semibold tracking-tight'}>{title}</H>
 
   const row = (k: string, v: ReactNode) => (
-    <div className="grid grid-cols-[8rem_1fr] gap-3 border-b py-3 text-sm last:border-0">
-      <dt className="text-muted-foreground">{k}</dt><dd className="break-all">{v}</dd>
+    <div className="col-span-2 grid grid-cols-subgrid gap-x-3 border-b py-3 text-sm last:border-0">
+      <dt className="text-muted-foreground">{k}</dt>
+      <dd className="min-w-0"><ScrollX><span data-value className="inline-block whitespace-nowrap pb-1">{v}</span></ScrollX></dd>
     </div>
   )
   // Connected or not, the address and Connect stay where they are, one and the same: disconnected, what's connected fades and
@@ -177,13 +207,14 @@ export function Connection({ title, level, lead, back, bare }: Props) {
   const shown = useRef(c)
   if (c) shown.current = c
   const was = shown.current
+  const table = useLabelColumn(was)
   return (
     <Box bare={bare}>
       {heading}
       <Unfold open={!!c}>
         {was && (
           <>
-            <dl className={`${bare ? 'mt-2' : 'mt-4'} max-w-xl border bg-card px-4`} id="state">
+            <dl ref={table} className={`${bare ? 'mt-2' : 'mt-4'} grid max-w-xl grid-cols-[8rem_minmax(0,1fr)] border bg-card px-4`} id="state">
               {row(t.server, was.server)}
               {row(t.user, was.user ? `${was.user.name || was.user.username} (${was.user.username})` : '?')}
               {row(t.appsOn, Object.keys(was.apps).sort().join(', ') || '—')}
