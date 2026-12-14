@@ -6,6 +6,14 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.4.2 (2026-12-14)
+
+**hubcat server** (now with **tabcat 2.0.5**, **pdfcat 2.0.6**, **bibcat 2.0.5**, on **corecat 1.5.2**)
+- tabcat 2.0.5 (was 2.0.3): [what changed](https://github.com/nda111/tabcat/releases/tag/v2.0.5).
+- pdfcat 2.0.6 (was 2.0.4): [what changed](https://github.com/nda111/pdfcat/releases/tag/v2.0.6).
+- bibcat 2.0.5 (was 2.0.3): [what changed](https://github.com/nda111/bibcat/releases/tag/v2.0.5).
+- Nothing else changed: this release only brings the newer apps.
+
 ## 1.4.1 (2026-12-14)
 
 **hubcat server** (now on **corecat 1.5.2**; still **tabcat 2.0.3**, **pdfcat 2.0.4** and **bibcat 2.0.3**)
