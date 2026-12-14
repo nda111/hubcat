@@ -22,6 +22,7 @@ const CORE = 60, SOFT = 190
 /** What casts a shadow ([data-cast]): how long its shadow is for each px it is from the light, how much softer, and its longest */
 const CASTS: Record<string, { k: number; soft: number; most: number }> = {
   logo: { k: 0.09, soft: 0.016, most: 70 },
+  slogan: { k: 0.012, soft: 0.006, most: 9 },
   title: { k: 0.03, soft: 0.014, most: 24 },
   intro: { k: 0.014, soft: 0.007, most: 11 },
   note: { k: 0.01, soft: 0.005, most: 8 },

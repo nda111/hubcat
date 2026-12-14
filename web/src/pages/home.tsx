@@ -50,7 +50,8 @@ function Home() {
         <div aria-hidden className="hero-shade" />
         {/* (its shadow on a box around it: the logo's own mask would cut off a shadow of its own) */}
         <span data-cast="logo" className="flex"><span className="logo size-40 sm:size-60" aria-hidden /></span>
-        <h1 data-cast="title" className="mt-8 max-w-3xl text-4xl leading-[1.05] font-bold tracking-tight sm:text-6xl">{t.tagline.map((line, i) => <span key={i} className="block">{line}</span>)}</h1>
+        <p data-cast="slogan" className="mt-2 text-[13px] font-medium tracking-wide text-foreground italic sm:mt-3 sm:text-sm">{t.slogan}</p>
+        <h1 data-cast="title" className="mt-6 sm:mt-8 max-w-3xl text-4xl leading-[1.05] font-bold tracking-tight sm:text-6xl">{t.tagline.map((line, i) => <span key={i} className="block">{line}</span>)}</h1>
         <p data-cast="intro" className="mt-5 max-w-2xl text-lg text-muted-foreground">{t.intro.map((line) => <span key={line} className="block">{line}</span>)}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button size="lg" asChild><a href="#apps"><span data-w>{t.seeApps}</span></a></Button>

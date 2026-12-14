@@ -14,6 +14,8 @@ const en = {
   language: 'Language',
   languageAuto: 'Automatic',
   brand: 'Cats Save the World',
+  /** CSW Studio's slogan, under the logo (the pun is meant) */
+  slogan: 'Small tools. Big purrpose.',
   tagline: ['Apps for you,', 'made to work together.'],
   intro: ['Software that belongs to everyone.'],
   connectionLead: ['Connect a server of your own,', 'and every app keeps its data there', 'under one account,', 'on all your devices.'],
@@ -102,6 +104,7 @@ const ko: Strings = {
   language: '언어',
   languageAuto: '자동',
   brand: 'Cats Save the World',
+  slogan: '작은 고양이, 큰 골골송',
   tagline: ['모두 함께 쓰는 앱'],
   intro: ['소프트웨어를 모두의 것으로.'],
   connectionLead: ['내 서버를 연결하면', '모든 앱이 계정 하나로', '그 서버에 데이터를 두고,', '모든 기기에서 함께 씁니다.'],

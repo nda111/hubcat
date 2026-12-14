@@ -123,6 +123,7 @@ html, body { height: 100%; overflow: hidden; }
 }
 /* (the shadows: away from the light, longer, softer and fainter the farther from it) */
 [data-cast=logo] { filter: drop-shadow(var(--logo-x, 0) var(--logo-y, 10px) var(--logo-b, 10px) color-mix(in srgb, var(--cast) var(--logo-a, 100%), transparent)); }
+[data-cast=slogan] { text-shadow: var(--slogan-x, 0) var(--slogan-y, 2px) var(--slogan-b, 3px) color-mix(in srgb, var(--cast-words) var(--slogan-a, 100%), transparent); }
 [data-cast=title] { text-shadow: var(--title-x, 0) var(--title-y, 5px) var(--title-b, 6px) color-mix(in srgb, var(--cast-words) var(--title-a, 100%), transparent); }
 [data-cast=intro] { text-shadow: var(--intro-x, 0) var(--intro-y, 3px) var(--intro-b, 4px) color-mix(in srgb, var(--cast-words) var(--intro-a, 100%), transparent); }
 [data-cast=note] { text-shadow: var(--note-x, 0) var(--note-y, 2px) var(--note-b, 3px) color-mix(in srgb, var(--cast-words) var(--note-a, 100%), transparent); }
