@@ -45,6 +45,19 @@ To open the hub and the apps at your own domain (`-e CORECAT_SITE_HUB=https://hu
 CORECAT_SITE_APPS=tabcat=https://tabcat.example.com`), see [Your own site](README.md#your-own-site): the image has the hub's
 pages.
 
+
+## Looking after it
+
+`hubcat`, the server's own command ([README.md](README.md#looking-after-it-hubcat)), is in the image too: its apps and versions,
+an app turned off for a while or on again, whether there's a newer release.
+
+```sh
+docker exec -it hubcat hubcat              # the menu
+docker exec hubcat hubcat status
+docker exec hubcat hubcat apps off bibcat
+```
+
+Starting, stopping and the log are the container's: `docker start|stop|restart hubcat`, `docker logs hubcat`.
 ## Updating
 
 `docker pull ghcr.io/nda111/hubcat-server:latest`, then make the container again (`docker compose up -d`). The data stays.

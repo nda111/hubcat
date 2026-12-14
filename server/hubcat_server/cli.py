@@ -11,7 +11,10 @@
                   wheels' exact addresses); on Windows (installed by the installer) it says to run the installer again
 
 These come before corecat's own and after anything the person running it says (the command line, CORECAT_* in the
-environment, config.toml in the data folder): corecat.config.load. Everything else is corecat's: `hubcat-server --help`."""
+environment, config.toml in the data folder): corecat.config.load. Everything else is corecat's: `hubcat-server --help`.
+
+Two commands: `hubcat-server` (main: runs the server, as the installers' services start it, or a repair) and `hubcat` (manage:
+corecat's command for looking after the server on its own computer, with the services the installers make: SERVICES)."""
 from importlib.resources import files
 
 from . import __version__
@@ -38,9 +41,29 @@ def product():
 
 
 def main(argv=None):
+    """`hubcat-server`: runs the server (what the installers' services start), or one of corecat's repairs"""
     from corecat import cli
     product()
     cli.main(argv, name=NAME, defaults=defaults())
+
+
+# The services the installers make (server/install): the systemd user unit, the launchd agent and its log, the scheduled task
+SERVICES = {'systemd': 'hubcat-server', 'launchd': 'com.ghyeok.hubcat-server', 'windows': 'hubcat server'}
+
+
+def services() -> dict:
+    import sys
+    from pathlib import Path
+    # (macOS: the agent's log, where install.sh puts it; elsewhere journalctl, or none: the scheduled task keeps no log)
+    return {**SERVICES, **({'log': str(Path.home() / 'Library/Logs/hubcat-server.log')} if sys.platform == 'darwin' else {})}
+
+
+def manage(argv=None):
+    """`hubcat`: looking after the server on its own computer (corecat's manage): in a terminal a menu, else one command
+    (status, apps on/off, update, start/stop/restart/logs, the repairs)"""
+    from corecat import manage as m
+    product()
+    m.main(argv, name=NAME, defaults=defaults(), services=services())
 
 
 if __name__ == '__main__':

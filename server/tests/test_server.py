@@ -100,6 +100,36 @@ try:
     check(status != 200 or b'"corecat"' not in body, f"...and the server's API not at the hub's address ({status})")
     status, kind, body = get('/api/core/hello')
     check(status == 200 and json.loads(body).get('corecat') is True, "...while at the server's own address, the API as ever")
+
+    # ---------- `hubcat`: looking after it (corecat's manage), on the same data folder and port ----------
+    def hubcat(*args):
+        r = subprocess.run(['uv', 'run', 'hubcat', '--data-dir', data, '--lang', 'en', *args], cwd=SERVER, text=True, capture_output=True,
+                           env={**env, 'CORECAT_PORT': str(PORT)}, timeout=60)
+        return r.returncode, r.stdout + r.stderr
+    code, out = hubcat('status', '--json')
+    s = json.loads(out) if code == 0 else {}
+    names = {a['name']: a for a in s.get('apps', [])}
+    check(s.get('name') == 'hubcat' and s.get('version') == __version__ and s.get('server', {}).get('running') is True
+          and s.get('server', {}).get('product') == __version__,
+          f"hubcat status --json: hubcat {__version__}, running here ({ {k: s.get(k) for k in ('name', 'version', 'server')} })")
+    check({'tabcat', 'pdfcat', 'bibcat'} <= set(names) and all(a['state'] == 'on' for a in names.values()),
+          f"...with the apps it bundles, all on ({ {n: (a['version'], a['state']) for n, a in names.items()} })")
+    hubcat('apps', 'off', 'bibcat')
+    def apps_said():
+        return set(json.loads(get('/api/core/hello')[2]).get('apps', {}))
+    end = time.time() + 5
+    while 'bibcat' in apps_said() and time.time() < end:
+        time.sleep(.3)
+    status = get('/api/bibcat/files')[0]
+    check('bibcat' not in apps_said() and {'tabcat', 'pdfcat'} <= apps_said() and status == 503,
+          f"hubcat apps off bibcat: gone from hello within seconds, the others still there, its API 503 ({sorted(apps_said())}, {status})")
+    check(json.loads(hubcat('status', '--json')[1])['apps'] and
+          next(a for a in json.loads(hubcat('status', '--json')[1])['apps'] if a['name'] == 'bibcat')['state'] == 'off', "...and status says it's off")
+    hubcat('apps', 'on', 'bibcat')
+    end = time.time() + 5
+    while 'bibcat' not in apps_said() and time.time() < end:
+        time.sleep(.3)
+    check('bibcat' in apps_said() and get('/api/bibcat/files')[0] == 401, "hubcat apps on bibcat: back in hello, its API as before (401 signed out)")
 finally:
     run.terminate()
     out = run.communicate(timeout=10)[0]

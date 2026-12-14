@@ -57,6 +57,32 @@ When a newer hubcat is out, the admin page's version row says so. Each way updat
 
 The data stays, whichever way.
 
+## Looking after it: `hubcat`
+
+The installers (and pip) put a second command beside `hubcat-server`: **`hubcat`**, for the server's own computer. In a terminal
+it opens a menu (arrow keys, Enter; Esc or q to go back) under a summary: whether the server runs, hubcat's and corecat's
+versions, how it was installed, and each app with its version and whether it's on.
+
+- **Apps:** turn one off for a while, or on again. The running server sees it within a second; nothing of the app's data is
+  deleted. The admin page has the same switch.
+- **Updates:** a newer hubcat, and installing it where the admin page could (else how: Docker's pull, Windows's installer).
+  Each app's newest release too: it comes with the next hubcat release, which follows the apps by itself.
+- **The server:** start, stop, restart, and the last lines of its log, as its installer runs it (systemd on Linux, launchd on
+  macOS, Task Scheduler on Windows; on Windows it keeps no log).
+- **Repairs:** reset a password, make an admin, reset two-step sign-in.
+
+Without a terminal (a script, `docker exec` without `-t`), one thing at a time:
+
+```sh
+hubcat status [--json]
+hubcat apps                 # hubcat apps off bibcat, hubcat apps on bibcat
+hubcat update [--check]
+hubcat start | stop | restart | logs
+```
+
+`hubcat-server` with nothing after it still runs the server, as the installers' services start it. In Docker:
+`docker exec -it hubcat hubcat`.
+
 ## Settings
 
 hubcat's own defaults (in `hubcat_server/cli.py`): port **8070**, Tailscale port **10000**, hubcat's logo. Anything you say
@@ -114,7 +140,7 @@ without them), the hub's address says so.
 ## Working on it
 
 The server takes corecat's server and each app's plugin from their GitHub releases' wheels (`[tool.uv.sources]` in
-`pyproject.toml`); the wheel itself only says the ranges (`corecat-server>=1.4.0,<2`, `tabcat-server>=2,<3`, `pdfcat-server>=2,<3`, `bibcat-server>=2,<3`). To
+`pyproject.toml`); the wheel itself only says the ranges (`corecat-server>=1.5.1,<2`, `tabcat-server>=2,<3`, `pdfcat-server>=2,<3`, `bibcat-server>=2,<3`). To
 bundle a new release of one, change its URL there (and the range if its major version moved), then `uv lock`.
 
 ```sh

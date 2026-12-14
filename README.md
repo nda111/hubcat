@@ -87,7 +87,8 @@ today: tabcat, pdfcat and bibcat). Three ways, as on [hubcat.ghyeok.com](https:/
   hubcat-server
   ```
 
-Then open `http://localhost:8070` on that computer and make the first account (the admin). To reach it from your other
+Then open `http://localhost:8070` on that computer and make the first account (the admin). To look after it there (its apps
+and versions, turning an app off for a while, updates, starting and stopping it), run `hubcat` ([more](server/README.md#looking-after-it-hubcat)). To reach it from your other
 devices, put HTTPS in front: Tailscale (set up from the server's admin page) or a reverse proxy of your own. More in
 [server/README.md](server/README.md).
 

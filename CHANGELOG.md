@@ -6,6 +6,21 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.4.0 (2026-12-14)
+
+**hubcat server** (now on **corecat 1.5.1**; still **tabcat 2.0.3**, **pdfcat 2.0.4** and **bibcat 2.0.3**)
+- A new command for the server's own computer, `hubcat`: in a terminal a menu under what's there now (whether the server
+  runs, its versions, how it's installed, each app), else one thing at a time (`hubcat status`, `hubcat apps off bibcat`,
+  `hubcat update --check`, `hubcat restart`, `hubcat logs`). `hubcat-server` still runs the server.
+- An app can be turned off for a while, and on again, from `hubcat` or the admin page's switch beside it. The running server
+  sees it within a second; the app's data stays as it is.
+- The installers say how to reach `hubcat` once they're done. In Docker: `docker exec -it hubcat hubcat`.
+- No database change.
+
+**The hub (hubcat.ghyeok.com)**
+- The home page has CSW Studio's slogan under its logo.
+- How to look after your server, in "Run your own server".
+
 ## 1.3.3 (2026-12-14)
 
 **hubcat server** (now with **tabcat 2.0.3**, **pdfcat 2.0.4**, **bibcat 2.0.3**, on **corecat 1.4.0**)

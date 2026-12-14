@@ -91,6 +91,7 @@ open_page() {
   while [ $i -lt 30 ] && ! answers; do sleep 1; i=$((i + 1)); done
   if ! answers; then say "it was started but doesn't answer at $url yet. See its log (above)."; return; fi
   say "running at $url: open it on this computer and make the first account (the admin)."
+  say "to look after it (its apps, updates, start and stop): hubcat (or $(dirname "$BIN")/hubcat)"
   if [ -n "${CI:-}" ]; then return; fi
   if [ "$OS" = macos ]; then open "$url" >/dev/null 2>&1 || true
   elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then xdg-open "$url" >/dev/null 2>&1 || true

@@ -88,6 +88,7 @@ function Install-HubcatServer([bool]$Uninstall) {
   Say "started, and set to start when you sign in (Task Scheduler: '$Task')."
   if (-not $up) { Say "it doesn't answer at $url yet: try again in a moment, or run & '$bin' to see why."; return }
   Say "running at $url : open it on this computer and make the first account (the admin)."
+  Say "to look after it (its apps, updates, start and stop): hubcat (or & '$(Join-Path (Split-Path $bin) 'hubcat.exe')')"
   if (-not $env:CI) { Start-Process $url }
 }
 
