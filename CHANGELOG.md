@@ -6,6 +6,13 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.4.1 (2026-12-14)
+
+**hubcat server** (now on **corecat 1.5.2**; still **tabcat 2.0.3**, **pdfcat 2.0.4** and **bibcat 2.0.3**)
+- `hubcat`'s menu: Esc or q in a part of it goes straight back, and after something is shown any key goes back (the arrows no
+  longer print `^[[A` there). Ctrl+C leaves it quietly, anywhere.
+- No database change.
+
 ## 1.4.0 (2026-12-14)
 
 **hubcat server** (now on **corecat 1.5.1**; still **tabcat 2.0.3**, **pdfcat 2.0.4** and **bibcat 2.0.3**)
