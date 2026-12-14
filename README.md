@@ -29,6 +29,12 @@ One account for tabcat, pdfcat and bibcat, their data on a computer of yours, an
 The CSW Studio apps work on their own, right in your browser. hubcat lets them share one server of yours: connect it once,
 and every app keeps its data there under one account, on all your devices, and the apps pass work to one another.
 
+It's one of the CSW Studio family: [tabcat](https://github.com/nda111/tabcat) keeps your tabs,
+[pdfcat](https://github.com/nda111/pdfcat) reads and edits PDFs, [bibcat](https://github.com/nda111/bibcat) keeps your papers, and
+[corecat](https://github.com/nda111/corecat) is what they share.
+
+## What's in it
+
 It has two parts:
 
 - **The hub**, at [hubcat.ghyeok.com](https://hubcat.ghyeok.com): the apps' front page, and where your browser connects your
@@ -37,8 +43,13 @@ It has two parts:
   holds the accounts and the data. The apps are opened at `*.ghyeok.com`; or, if you turn on the server's
   [own site](server/README.md#your-own-site), it serves the hub and the apps' pages at your own domain too.
 
-It's one of the CSW Studio family: [tabcat](https://github.com/nda111/tabcat) keeps your tabs,
-[pdfcat](https://github.com/nda111/pdfcat) reads and edits PDFs, [bibcat](https://github.com/nda111/bibcat) keeps your papers.
+In this repository:
+
+| Folder | What |
+|---|---|
+| `web/` | hubcat.ghyeok.com: the apps, connecting a server, docs and privacy (React, `@corecat/ui`), and `/hub/`, the hidden page every app puts in (`@corecat/client` only, built apart) |
+| `server/` | `hubcat-server`: corecat's server as hubcat (its name, logo, port 8070, Tailscale port 10000, releases) with the apps' plugins, the Docker image `ghcr.io/nda111/hubcat-server`, and the installers (`server/install`) |
+| `brand/` | The logos and icons, and `make.py`, which makes them: CSW Studio's for the site, hubcat's own for the server |
 
 ## Getting started
 
@@ -82,14 +93,6 @@ give its address, sign in, and allow the connection. One connection is enough fo
 
 If your server is on your home network or your tailnet, the browser asks once for each app whether it may reach local
 devices: allow it.
-
-## What's here
-
-| Folder | What |
-|---|---|
-| `web/` | hubcat.ghyeok.com: the apps, connecting a server, docs and privacy (React, `@corecat/ui`), and `/hub/`, the hidden page every app puts in (`@corecat/client` only, built apart) |
-| `server/` | `hubcat-server`: corecat's server as hubcat (its name, logo, port 8070, Tailscale port 10000, releases) with the apps' plugins, the Docker image `ghcr.io/nda111/hubcat-server`, and the installers (`server/install`) |
-| `brand/` | The logos and icons, and `make.py`, which makes them: CSW Studio's for the site, hubcat's own for the server |
 
 ## Working on it
 
