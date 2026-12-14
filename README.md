@@ -22,7 +22,10 @@ One account for tabcat, pdfcat and bibcat, their data on a computer of yours, an
 <a href="https://github.com/nda111/hubcat/issues">Report a problem</a>
 </p>
 
-<p align="center"><img src="brand/screenshot.png" width="860" alt="hubcat.ghyeok.com: the CSW Studio apps, each with where it works, and links to open it or see its code"></p>
+<p align="center"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="brand/screenshot-dark.png">
+<img src="brand/screenshot.png" width="860" alt="hubcat.ghyeok.com: the CSW Studio apps, each with where it works, and links to open it or see its code">
+</picture></p>
 
 ---
 
