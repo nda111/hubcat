@@ -1,0 +1,114 @@
+name: Bug report
+description: Something doesn't work as it should
+title: '[Bug] '
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Thank you for helping hubcat get better. Please write in English or Korean. / 영어나 한국어로 편하게 써 주세요.
+
+        If it crashed, froze, or lost data, please use **Crash or lost data** instead.
+
+        Issues are public. Please leave out passwords, server addresses, e-mail addresses, and anything private in pictures or files.
+  - type: dropdown
+    id: part
+    attributes:
+      label: What is it about?
+      options:
+        - Installing the server
+        - Updating the server
+        - The hubcat command and settings
+        - Connecting an app or browser
+        - Accounts and signing in
+        - The admin page
+        - Addresses, HTTPS and Tailscale
+        - Data and backups
+        - The hub (hubcat.ghyeok.com)
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+      placeholder: e.g. After the update, the server starts but the admin page stays empty.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      description: Step by step, from opening it.
+      placeholder: |-
+        1. Open …
+        2. Press …
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of hubcat server
+      description: 'On the admin page, or from `hubcat status`. For the hub only: leave it out.'
+      placeholder: e.g. 1.4.2
+    validations:
+      required: false
+  - type: dropdown
+    id: install
+    attributes:
+      label: How the server was installed
+      options:
+        - The installer (install.sh or install.ps1)
+        - Docker
+        - pip and requirements.txt
+        - An AI agent did it
+        - From the source
+        - I use the hub only, or don't know
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: The server's computer
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - A NAS or a Raspberry Pi
+        - Not about the server
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: e.g. Chrome 145 on Windows 11, or Samsung Internet on a Galaxy S25
+    validations:
+      required: false
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots or a recording
+      description: Drag them in here. Please cover anything private.
+    validations:
+      required: false
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or error messages
+      description: 'The last lines around the time it happened: `hubcat logs`, or `docker logs hubcat`. It''s shown as code, so no need for backticks.'
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I looked through [the open and closed issues](https://github.com/nda111/hubcat/issues?q=is%3Aissue) and didn't find this.
+          required: true
+        - label: Nothing private is in what I wrote or attached.
+          required: true
