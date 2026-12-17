@@ -13,26 +13,31 @@ on:
     - cron: '17 * * * *'
   workflow_dispatch:
 
-permissions:
-  contents: write
-  packages: write
-  issues: write
+# (an app's code is run only where nothing can be written: what's found and pinned in one job, tried in another, put on main in a
+# third that runs none of it)
+permissions: {}
 
 concurrency:
   group: follow-apps
   cancel-in-progress: false
 
 jobs:
-  follow:
+  look:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
     outputs:
-      tag: ${{ steps.release.outputs.tag }}
+      go: ${{ steps.own.outputs.go }}
+      version: ${{ steps.bump.outputs.version }}
+      sums: ${{ steps.bump.outputs.sums }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v6
       - uses: actions/setup-node@v4
         with:
@@ -73,32 +78,85 @@ jobs:
         run: |
           npm version patch --no-git-tag-version >/dev/null
           v=$(node -p "require('./package.json').version")
-          (cd server && uv run --no-project --with packaging python follow.py --apply --version "$v" > /dev/null && uv lock)
+          (cd server && uv run --no-project --with packaging python follow.py --apply --version "$v" > /dev/null && uv lock --no-build)
           echo "version=$v" >> "$GITHUB_OUTPUT"
           git diff --stat
+          git diff --binary -- package.json package-lock.json CHANGELOG.md server/pyproject.toml server/uv.lock > moved.patch
+          { echo 'sums<<END'; sha256sum moved.patch found.json; echo END; } >> "$GITHUB_OUTPUT"
+      - if: steps.own.outputs.go == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: moved
+          path: |
+            moved.patch
+            found.json
+
+  # (the server tested with the newer apps in it: their code runs here, so no token that can write, and none left in the checkout)
+  try:
+    needs: look
+    if: needs.look.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: moved
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Tested (the server, with the hub's pages)
-        if: steps.own.outputs.go == 'true'
         run: |
+          git apply moved.patch
           npm ci && npm run build:server-web
           cd server && uv run python tests/test_server.py
+
+  # (what was tested, on main, with its tag: nothing of the apps' is run here)
+  commit:
+    needs: [look, try]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      # (beside the checkout, not over it, and only if it's what `look` made: `try` has run the apps' code since)
+      - uses: actions/download-artifact@v4
+        with:
+          name: moved
+          path: ${{ runner.temp }}/moved
       - name: Committed and tagged
         id: release
-        if: steps.own.outputs.go == 'true'
+        env:
+          VERSION: ${{ needs.look.outputs.version }}
+          SUMS: ${{ needs.look.outputs.sums }}
+          MOVED: ${{ runner.temp }}/moved
         run: |
-          v=${{ steps.bump.outputs.version }}
-          apps=$(jq -r '[.moved[] | "\(.app) \(.to)"] | join(", ")' found.json)
+          (cd "$MOVED" && printf '%s\n' "$SUMS" | sha256sum -c --strict)
+          git apply "$MOVED/moved.patch"
+          apps=$(jq -r '[.moved[] | "\(.app) \(.to)"] | join(", ")' "$MOVED/found.json")
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add package.json package-lock.json CHANGELOG.md server/pyproject.toml server/uv.lock
-          git commit -m "Bundle $apps in hubcat $v" -m "Found by follow-apps.yml: the newer apps' releases, taken as they are."
-          git tag "v$v"
-          git push origin HEAD:main "v$v"
-          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          git commit -m "Bundle $apps in hubcat $VERSION" -m "Found by follow-apps.yml: the newer apps' releases, taken as they are."
+          git tag "v$VERSION"
+          git push origin HEAD:main "v$VERSION"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
   release:
-    needs: follow
-    if: needs.follow.outputs.tag != ''
+    needs: commit
+    if: needs.commit.outputs.tag != ''
+    permissions:
+      contents: write
+      packages: write
     uses: ./.github/workflows/release.yml
     with:
-      tag: ${{ needs.follow.outputs.tag }}
-    secrets: inherit
+      tag: ${{ needs.commit.outputs.tag }}

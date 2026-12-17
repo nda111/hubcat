@@ -27,5 +27,5 @@ export function thisOs(): Os | null {
   return null
 }
 
-export type Way = 'installer' | 'docker' | 'python'
-export const WAYS: Way[] = ['installer', 'docker', 'python']
+export type Way = 'installer' | 'docker' | 'python' | 'agent'
+export const WAYS: Way[] = ['installer', 'docker', 'python', 'agent']

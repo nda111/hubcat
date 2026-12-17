@@ -25,10 +25,11 @@ const en = {
   runOwn: 'How to run my own server',
   run: {
     lead: 'A hubcat server holds the accounts and data of every app, on a computer of yours (a desktop, a NAS, a small server).',
-    ways: { installer: 'Installer', docker: 'Docker', python: 'Python' },
+    ways: { installer: 'Installer', docker: 'Docker', python: 'Python', agent: 'AI Agent' },
     installer: 'On the computer that will be the server, run its line in a terminal (on Windows, PowerShell). It installs the server with the apps, starts it now and whenever you sign in, and opens it. To update, run it again (on Linux and macOS, the server\'s admin page can too).',
     allReleases: 'All releases',
     docker: 'With Docker on the server\'s computer:',
+    agent: 'Hand this to an AI agent that can run commands on the server\'s computer (Claude Code, for example). It installs the server with you, asking before anything that matters; the account and its password stay yours to make.',
     python: 'With Python 3.11 or later: the newest release\'s files (the server and the apps in it), then the server:',
     after: [['Then open http://localhost:8070', 'on the server\'s computer', 'and make the first (admin) account.'],
       ['To reach it from your other devices with https,', 'use Tailscale', '(tailscale serve,', 'set up from the server\'s admin page)', 'or a reverse proxy of your own.'],
@@ -51,6 +52,7 @@ const en = {
     tabcat: 'Save, sort and share your browser tabs.',
     pdfcat: 'Read, mark up and edit PDFs in your browser.',
     bibcat: 'Keep the papers you read and their references in one library.',
+    dbcat: 'Keep your files on your own server, and share them by link.',
   } satisfies Record<AppName, string>,
   nav: { home: 'Apps', docs: 'Docs', privacy: 'Privacy', source: 'GitHub' },
 
@@ -115,10 +117,11 @@ const ko: Strings = {
   runOwn: '내 서버 운영하는 법',
   run: {
     lead: 'hubcat 서버는 모든 앱의 계정과 데이터를 내 컴퓨터(데스크톱, NAS, 작은 서버)에 둡니다.',
-    ways: { installer: '설치 프로그램', docker: 'Docker', python: 'Python' },
+    ways: { installer: '설치 프로그램', docker: 'Docker', python: 'Python', agent: 'AI 에이전트' },
     installer: '서버로 쓸 컴퓨터의 터미널(Windows는 PowerShell)에서 맞는 줄을 실행합니다. 앱이 들어 있는 서버를 설치하고, 지금과 로그인할 때마다 켜고, 페이지를 엽니다. 업데이트도 다시 실행하면 됩니다(Linux와 macOS는 서버 관리 페이지에서도 됩니다).',
     allReleases: '모든 릴리스',
     docker: '서버 컴퓨터에서 Docker로:',
+    agent: '서버 컴퓨터에서 명령을 실행할 수 있는 AI 에이전트(예: Claude Code)에 아래 글을 그대로 넘깁니다. 중요한 일은 먼저 물어보며 함께 설치하고, 계정과 비밀번호는 직접 만듭니다.',
     python: 'Python 3.11 이상으로, 최신 릴리스의 파일(서버와 그 안의 앱)을 설치한 다음 서버를 켭니다:',
     after: [['그다음 서버 컴퓨터에서', 'http://localhost:8070 을 열어', '첫 계정(관리자)을 만듭니다.'],
       ['다른 기기에서 https로 닿게 하려면', 'Tailscale(tailscale serve,', '서버 관리 페이지에서 설정)이나', '직접 둔 리버스 프록시를 씁니다.'],
@@ -141,6 +144,7 @@ const ko: Strings = {
     tabcat: '브라우저 탭을 저장하고 정리하고 나눕니다.',
     pdfcat: '브라우저에서 PDF를 읽고, 표시하고, 편집합니다.',
     bibcat: '읽은 논문과 참고문헌을 한 서재에 모읍니다.',
+    dbcat: '파일을 내 서버에 두고, 링크로 나눕니다.',
   },
   nav: { home: '앱', docs: '문서', privacy: '개인정보', source: 'GitHub' },
 

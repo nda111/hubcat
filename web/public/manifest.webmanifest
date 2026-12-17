@@ -1,7 +1,7 @@
 {
   "name": "CSW Studio",
   "short_name": "CSW Studio",
-  "description": "Browser apps by CSW Studio, made to work together: tabcat, pdfcat, bibcat.",
+  "description": "Browser apps by CSW Studio, made to work together: tabcat, pdfcat, bibcat, dbcat.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -12,7 +12,7 @@ description = "Your own hubcat server: the CSW Studio apps' accounts and data, o
 readme = "README.md"
 license = "AGPL-3.0-only"
 requires-python = ">=3.11"
-dependencies = ["corecat-server>=1.5.2,<2", "tabcat-server>=2,<3", "pdfcat-server>=2,<3", "bibcat-server>=2,<3"]
+dependencies = ["corecat-server>=1.6,<2", "tabcat-server>=2.1,<3", "pdfcat-server>=2.1,<3", "bibcat-server>=2.1,<3", "dbcat-server>=1,<2"]
 
 [project.urls]
 Homepage = "https://hubcat.ghyeok.com"
@@ -36,11 +36,14 @@ artifacts = ["hubcat_server/web/**"]
 # (corecat's and the apps' released wheels, from their GitHub releases: moved on as they release. Only for uv here: the wheel's
 # metadata keeps the plain ranges above, as PyPI wants. To try a sibling folder's unreleased work, point at it locally and put
 # the URL back before committing.)
+[tool.uv]
+
 [tool.uv.sources]
-corecat-server = { url = "https://github.com/nda111/corecat/releases/download/v1.5.2/corecat_server-1.5.2-py3-none-any.whl" }
-tabcat-server = { url = "https://github.com/nda111/tabcat/releases/download/v2.0.5/tabcat_server-2.0.5-py3-none-any.whl" }
-pdfcat-server = { url = "https://github.com/nda111/pdfcat/releases/download/v2.0.6/pdfcat_server-2.0.6-py3-none-any.whl" }
-bibcat-server = { url = "https://github.com/nda111/bibcat/releases/download/v2.0.5/bibcat_server-2.0.5-py3-none-any.whl" }
+corecat-server = { url = "https://github.com/nda111/corecat/releases/download/v1.6.0/corecat_server-1.6.0-py3-none-any.whl" }
+tabcat-server = { url = "https://github.com/nda111/tabcat/releases/download/v2.1.0/tabcat_server-2.1.0-py3-none-any.whl" }
+pdfcat-server = { url = "https://github.com/nda111/pdfcat/releases/download/v2.1.0/pdfcat_server-2.1.0-py3-none-any.whl" }
+bibcat-server = { url = "https://github.com/nda111/bibcat/releases/download/v2.1.0/bibcat_server-2.1.0-py3-none-any.whl" }
+dbcat-server = { url = "https://github.com/nda111/dbcat/releases/download/v1.0.0/dbcat_server-1.0.0-py3-none-any.whl" }
 
 [dependency-groups]
 dev = ["httpx"]

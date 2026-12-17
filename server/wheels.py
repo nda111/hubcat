@@ -7,7 +7,7 @@ The Docker image is built from that folder (docker build -f Dockerfile dist), an
 release, with requirements.txt: each wheel's exact address on that release, which the installers and `pip install -r` install
 from (never by name from PyPI, where these names aren't ours yet). requirements-local.txt says the same of the files here
 (HUBCAT_REQUIREMENTS=dist/requirements-local.txt sh install/install.sh: the installer, tried on them)."""
-import json, pathlib, shutil, subprocess, sys, tomllib, urllib.request
+import hashlib, json, pathlib, shutil, subprocess, sys, tomllib, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 DIST = HERE / 'dist'
@@ -25,16 +25,31 @@ def pinned() -> dict[str, str]:
     return {name: s['url'] for name, s in sources.items()}
 
 
+def locked() -> dict[str, str]:
+    """{package: its wheel's sha256}, from uv.lock: what was locked is what was tested"""
+    out = {}
+    for p in tomllib.loads((HERE / 'uv.lock').read_text())['package']:
+        for w in p.get('wheels', []):
+            if p['source'].get('url') and w.get('hash', '').startswith('sha256:'):
+                out[p['name']] = w['hash'].removeprefix('sha256:')
+    return out
+
+
 def main():
     if not (HERE / 'hubcat_server' / 'web' / 'index.html').exists():
         sys.exit("no hub pages in the package: run `npm run build:server-web` at hubcat's root first")
     shutil.rmtree(DIST, ignore_errors=True)
     subprocess.run(['uv', 'build', '--wheel', '-o', str(DIST)], cwd=HERE, check=True)
+    sums = locked()
     for name, url in pinned().items():
         to = DIST / url.rsplit('/', 1)[1]
         print(f'{name}: {url}', flush=True)
         with urllib.request.urlopen(url, timeout=60) as r, open(to, 'wb') as f:
             shutil.copyfileobj(r, f)
+        # (a release's file can be put in another's place after it was locked and tested)
+        if hashlib.sha256(to.read_bytes()).hexdigest() != sums.get(name):
+            to.unlink()
+            sys.exit(f"{name}: the file at {url} isn't the one in uv.lock. Nothing is released with it: look at that release first.")
     wheels = sorted(DIST.glob('*.whl'))
     name = lambda w: w.name.split('-')[0].replace('_', '-')
     base = f'https://github.com/{REPO}/releases/download/v{version()}/'

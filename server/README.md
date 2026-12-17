@@ -1,6 +1,6 @@
 # hubcat server
 
-Your own server for the CSW Studio apps (tabcat, pdfcat, bibcat): one account for all of them, their data on a computer of
+Your own server for the CSW Studio apps (tabcat, pdfcat, bibcat, dbcat): one account for all of them, their data on a computer of
 yours, and the apps passing work to one another. The apps are opened at `*.ghyeok.com`, and reach this server through the
 hub at [hubcat.ghyeok.com](https://hubcat.ghyeok.com); or, if you turn on its [own site](#your-own-site), at addresses of
 yours too.
@@ -10,7 +10,7 @@ It's [corecat](https://github.com/nda111/corecat)'s server core with hubcat's na
 ## The apps in it
 
 Every released app's plugin comes with each hubcat release, whichever way it's installed: nothing to add by hand. A new app,
-or a new version of one, comes in the next hubcat release after the app's own. Today: **tabcat**, **pdfcat** and **bibcat**. Each release's
+or a new version of one, comes in the next hubcat release after the app's own. Today: **tabcat**, **pdfcat**, **bibcat** and **dbcat**. Each release's
 [CHANGELOG](../CHANGELOG.md) says which version of each app (and of corecat) it bundles; the admin page lists the apps running.
 
 ## Install and run it
@@ -117,7 +117,7 @@ Two ways to send those addresses to the one server:
 **Subdomains, through a reverse proxy.** Each name to the server, the name passed on (Caddy does it as is):
 
 ```caddyfile
-hub.example.com, tabcat.example.com, pdfcat.example.com, bibcat.example.com, server.example.com {
+hub.example.com, tabcat.example.com, pdfcat.example.com, bibcat.example.com, dbcat.example.com, server.example.com {
     reverse_proxy 127.0.0.1:8070
 }
 ```
@@ -140,7 +140,7 @@ without them), the hub's address says so.
 ## Working on it
 
 The server takes corecat's server and each app's plugin from their GitHub releases' wheels (`[tool.uv.sources]` in
-`pyproject.toml`); the wheel itself only says the ranges (`corecat-server>=1.5.2,<2`, `tabcat-server>=2,<3`, `pdfcat-server>=2,<3`, `bibcat-server>=2,<3`). To
+`pyproject.toml`); the wheel itself only says the ranges (`corecat-server>=1.6,<2`, `tabcat-server>=2,<3`, `pdfcat-server>=2,<3`, `bibcat-server>=2,<3`, `dbcat-server>=1,<2`). To
 bundle a new release of one, change its URL there (and the range if its major version moved), then `uv lock`.
 
 ```sh

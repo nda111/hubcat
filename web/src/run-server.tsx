@@ -1,11 +1,12 @@
-// Running a server of your own (an installer, Docker or Python: install.ts): on /docs/, and folded away under the app list's Connection
+// Running a server of your own (an installer, Docker or Python: install.ts; or an AI agent handed a prompt: agent.ts): on /docs/, and folded away under the app list's Connection
 // section ("How to run my own server").
 import { useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowUpRight, ChevronDown, Download } from 'lucide-react'
 import { transitions } from '@corecat/ui/motion'
 import { useScroller } from '@corecat/ui/components/scroll-area'
-import { t } from './i18n'
+import { lang, t } from './i18n'
+import { PROMPT } from './agent'
 import { download, IMAGE, INSTALLERS, PACKAGE, PORT, RELEASES, thisOs, WAYS, type Way } from './install'
 import { CodeBlock } from './code-block'
 import { Unfold } from './unfold'
@@ -15,7 +16,7 @@ import { Phrases } from './phrases'
 const DOCKER = [`docker run -d --name hubcat --hostname hubcat \\`, `  --restart unless-stopped \\`, `  -p 127.0.0.1:${PORT}:${PORT} -v hubcat-data:/data \\`, `  ${IMAGE}`].join('\n')
 const PYTHON = [`pip install -r ${download('requirements.txt')}`, PACKAGE].join('\n')
 
-/** The ways to run one (installer, Docker, Python), one at a time; this computer's installer first (install.ts) */
+/** The ways to run one (installer, Docker, Python, an AI agent), one at a time; this computer's installer first (install.ts) */
 export function RunServer() {
   const [way, setWay] = useState<Way>(WAYS[0]!)
   const here = thisOs()
@@ -53,10 +54,10 @@ export function RunServer() {
   return (
     <div className="flex flex-col gap-4" id="run-steps">
       <p className="text-muted-foreground">{t.run.lead}</p>
-      <div role="tablist" aria-label={t.runOwn} className="flex gap-1 border-b">
+      <div role="tablist" aria-label={t.runOwn} className="flex flex-wrap border-b sm:gap-1">
         {WAYS.map((w) => (
           <button key={w} type="button" role="tab" id={`way-${w}`} aria-selected={way === w} aria-controls="way-pane" onClick={() => choose(w)}
-            className="relative px-3 py-2 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground aria-selected:font-medium aria-selected:text-foreground">
+            className="relative px-2 py-2 text-sm whitespace-nowrap sm:px-3 text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground aria-selected:font-medium aria-selected:text-foreground">
             <span data-w>{t.run.ways[w]}</span>
             {way === w && <motion.span layoutId="way-mark" aria-hidden className="absolute inset-x-0 -bottom-px h-0.5 bg-foreground" transition={transitions.base} />}
           </button>
@@ -97,6 +98,12 @@ export function RunServer() {
               <>
                 <p>{t.run.python}</p>
                 <CodeBlock code={PYTHON} />
+              </>
+            )}
+            {way === 'agent' && (
+              <>
+                <p>{t.run.agent}</p>
+                <CodeBlock code={PROMPT[lang()]} prose />
               </>
             )}
             </motion.div>

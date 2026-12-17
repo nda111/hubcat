@@ -7,7 +7,7 @@
 
 <p align="center">
 Your own server for the CSW Studio apps.<br>
-One account for tabcat, pdfcat and bibcat, their data on a computer of yours, and the hub that connects them.
+One account for tabcat, pdfcat, bibcat and dbcat, their data on a computer of yours, and the hub that connects them.
 </p>
 
 <p align="center">
@@ -33,8 +33,8 @@ The CSW Studio apps work on their own, right in your browser. hubcat lets them s
 and every app keeps its data there under one account, on all your devices, and the apps pass work to one another.
 
 It's one of the CSW Studio family: [tabcat](https://github.com/nda111/tabcat) keeps your tabs,
-[pdfcat](https://github.com/nda111/pdfcat) reads and edits PDFs, [bibcat](https://github.com/nda111/bibcat) keeps your papers, and
-[corecat](https://github.com/nda111/corecat) is what they share.
+[pdfcat](https://github.com/nda111/pdfcat) reads and edits PDFs, [bibcat](https://github.com/nda111/bibcat) keeps your papers,
+[dbcat](https://github.com/nda111/dbcat) has your files, and [corecat](https://github.com/nda111/corecat) is what they share.
 
 ## What's in it
 
@@ -58,7 +58,7 @@ In this repository:
 
 **Run a server** on a computer of yours (a desktop, a NAS, a small server). The apps come with it: every released app's
 plugin is in each hubcat release (a new app, or a new version of one, comes in the next hubcat release after the app's own;
-today: tabcat, pdfcat and bibcat). Three ways, as on [hubcat.ghyeok.com](https://hubcat.ghyeok.com/docs/):
+today: tabcat, pdfcat, bibcat and dbcat). Three ways, as on [hubcat.ghyeok.com](https://hubcat.ghyeok.com/docs/):
 
 - **Installer.** It installs the server with [uv](https://docs.astral.sh/uv/) (which brings its own Python), starts it now
   and whenever you sign in, and opens it. To update: the admin page's button (Linux, macOS), or run it again (any system).

@@ -9,7 +9,8 @@ import { ScrollX } from './scroll-x'
 import { t } from './i18n'
 import { highlight } from './highlight'
 
-export function CodeBlock({ code }: { code: string }) {
+/** `prose`: words to hand on, not a command: no colours, its long lines wrapped */
+export function CodeBlock({ code, prose }: { code: string; prose?: boolean }) {
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!copied) return
@@ -19,7 +20,8 @@ export function CodeBlock({ code }: { code: string }) {
   const Icon = copied ? Check : Copy
   return (
     <div className="code relative" data-code>
-      <ScrollX><pre className="pr-12!"><code>{highlight(code)}</code></pre></ScrollX>
+      {prose ? <pre className="w-full! pr-12! font-sans! whitespace-pre-wrap! wrap-anywhere">{code}</pre>
+        : <ScrollX><pre className="pr-12!"><code>{highlight(code)}</code></pre></ScrollX>}
       <Button type="button" variant="ghost" size="icon-sm" aria-label={copied ? t.copied : t.copy} title={copied ? t.copied : t.copy}
         className={`absolute top-1.5 right-1.5 ${copied ? 'text-primary hover:text-primary' : 'text-muted-foreground'}`}
         onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true), () => {})}>

@@ -4,7 +4,7 @@ import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@corecat/ui/components/button'
 import { type AppName } from '@corecat/client/apps'
-import { appHref, useOwnSite } from '../back'
+import { appHref, useOwnSite, appIcon } from '../back'
 import { show } from '../shell'
 import { t, type Strings } from '../i18n'
 import { Connection } from '../connection'
@@ -18,6 +18,7 @@ const APP_LIST: { name: AppName; works: Platform[] }[] = [
   { name: 'tabcat', works: ['desktop', 'extension'] },
   { name: 'pdfcat', works: ['desktop', 'mobile', 'extension'] },
   { name: 'bibcat', works: ['desktop', 'mobile'] },
+  { name: 'dbcat', works: ['desktop', 'mobile'] },
 ]
 /** Each with its own logo (one colour, drawn in the page's: web/public/<name>.svg, made by brand/make.py) */
 const BUILD: ('corecat' | 'hubcat')[] = ['corecat', 'hubcat']
@@ -63,12 +64,12 @@ function Home() {
       </section>
 
       <Section id="apps" title={t.appsTitle}>
-        <ul className="ruled sm:grid-cols-3">
+        <ul className="ruled sm:grid-cols-2 lg:grid-cols-3">
           {APP_LIST.map(({ name, works }) => (
             <li key={name} className={`app-${name}`}>
               {/* (the card opens the app wherever it's pressed: its Open link covers it; View on GitHub sits over that) */}
               <div data-app={name} className={`${cell} relative has-[a:focus-visible]:bg-card`}>
-                <span aria-hidden data-icon className="app-icon size-16 transition-transform duration-300 ease-(--ease-out-soft) group-hover:-translate-y-1 group-hover:scale-105" style={{ '--icon': `url(/apps/${name}.png)` } as CSSProperties} />
+                <span aria-hidden data-icon className="app-icon size-16 transition-transform duration-300 ease-(--ease-out-soft) group-hover:-translate-y-1 group-hover:scale-105" style={{ '--icon': appIcon(name) } as CSSProperties} />
                 <span className="text-3xl font-bold tracking-tight" style={{ color: 'var(--app)' }}>{name}</span>
                 <span className="flex-1 text-muted-foreground">{t.apps[name]}</span>
                 <span className="flex flex-wrap gap-1.5" aria-label={`${t.platforms}: ${works.map((w) => t.platform[w]).join(', ')}`} data-works={works.join(' ')}>
@@ -87,6 +88,9 @@ function Home() {
               </div>
             </li>
           ))}
+          {/* (at most three to a row: a short last row filled with blank cells, so the hairlines' colour doesn't show in the gap) */}
+          {Array.from({ length: (2 - (APP_LIST.length % 2)) % 2 }, (_, i) => <li key={`two-${i}`} aria-hidden className="hidden sm:block lg:hidden" />)}
+          {Array.from({ length: (3 - (APP_LIST.length % 3)) % 3 }, (_, i) => <li key={`three-${i}`} aria-hidden className="hidden lg:block" />)}
         </ul>
       </Section>
 

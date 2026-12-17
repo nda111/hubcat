@@ -6,6 +6,48 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.5.0 (2026-12-17)
+
+**Please update.** This release closes security holes that 1.4.2 has too: an account of your server could stop it or fill its disk, sign-in
+could be tried faster than meant, and other users of the same computer could read the server's files in some set-ups. The apps' sites had
+some of their own, closed in the 2.1.0 that's out already. More in [corecat's changelog](https://github.com/nda111/corecat/blob/main/CHANGELOG.md).
+
+**Before you update:** the server's database moves from version 5 to 10, and the files pdfcat and bibcat kept are put in the new
+storage, as 1.5.0 first starts. An older hubcat can't open the new database, so going back isn't simple: copy the data folder first if
+you may want to.
+
+The files are put in the new storage in the background, about a minute and a
+half for 1 GB on a fast computer, longer on a slow one: the server can be used meanwhile, a little slower. They take twice their room
+on the disk for now, as the earlier copies stay: have that much free. Stopped midway, it goes on at the next start.
+
+**Going back to 1.4.2:** stop the server, put your copy of the data folder in its place, and install 1.4.2 again. Without a copy of
+your own: the database as it was is beside the new one (`hubcat.db.v5.bak`). Put it in `hubcat.db`'s place, delete `hubcat.db-wal`
+and `hubcat.db-shm` if they're there, then install 1.4.2. Either way, what was added or changed since the update is lost.
+
+**hubcat server** (now on **corecat 1.6.0**, with **tabcat 2.1.0**, **pdfcat 2.1.0**, **bibcat 2.1.0**, and new: **dbcat 1.0.0**)
+- **dbcat comes with it**: your files on your own server, of any size, in folders, with versions, a trash, search, sharing with other
+  accounts and links for anyone. If your server has its own site, give dbcat an address there too
+  ([how](https://github.com/nda111/hubcat/blob/main/server/README.md#your-own-site)).
+- **One drive for every app.** bibcat's papers and pdfcat's bookshelf are files in dbcat's My files, and the apps point at them there:
+  the same file, whichever app opens it. What they kept before is moved there as the server first starts. A file you already have there
+  is used as it is, the rest goes in `AppData`. The earlier copies stay on the server's disk too.
+- Any app can open from dbcat, or save to it, in one window that's the same in all of them.
+- Each account may keep 5 GB to begin with. Files moved in are never refused, but an account already over that can't add more until the
+  admin raises it. The limit, the trash, versions and a second folder for backups are on the admin page.
+- Long lists open fast and stay light: with 2,000 papers, bibcat opens in under a second, not four, with a sixth of the memory.
+- The trash says how long each thing is kept, in dbcat and tabcat, and beside an attached PDF in bibcat.
+- The server's data can be read by its own user only. The first account is made at `http://localhost:8070` on the server's computer, or
+  at the address set as `public_url`.
+- Links saved to tabcat while its page was closed now reach the server; those missed before are offered in a list.
+- On a phone, Back closes what's open or picked before it leaves the app.
+- Each app's own: [tabcat](https://github.com/nda111/tabcat/releases/tag/v2.1.0), [pdfcat](https://github.com/nda111/pdfcat/releases/tag/v2.1.0),
+  [bibcat](https://github.com/nda111/bibcat/releases/tag/v2.1.0), [dbcat](https://github.com/nda111/dbcat/releases/tag/v1.0.0).
+
+**The hub (hubcat.ghyeok.com)**
+- dbcat in the list of apps.
+- "Run your own server" has a fourth way: a prompt to hand to an AI agent that can run commands on the server's computer.
+- Connection shows the server's apps as small cards with their logos.
+
 ## 1.4.2 (2026-12-14)
 
 **hubcat server** (now with **tabcat 2.0.5**, **pdfcat 2.0.6**, **bibcat 2.0.5**, on **corecat 1.5.2**)

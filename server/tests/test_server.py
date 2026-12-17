@@ -112,7 +112,7 @@ try:
     check(s.get('name') == 'hubcat' and s.get('version') == __version__ and s.get('server', {}).get('running') is True
           and s.get('server', {}).get('product') == __version__,
           f"hubcat status --json: hubcat {__version__}, running here ({ {k: s.get(k) for k in ('name', 'version', 'server')} })")
-    check({'tabcat', 'pdfcat', 'bibcat'} <= set(names) and all(a['state'] == 'on' for a in names.values()),
+    check({'tabcat', 'pdfcat', 'bibcat', 'dbcat'} <= set(names) and all(a['state'] == 'on' for a in names.values()),
           f"...with the apps it bundles, all on ({ {n: (a['version'], a['state']) for n, a in names.items()} })")
     hubcat('apps', 'off', 'bibcat')
     def apps_said():

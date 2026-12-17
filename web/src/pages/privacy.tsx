@@ -7,7 +7,7 @@ const UPDATED = '2026-12-11'
 function En() {
   return (
     <>
-      <p>This policy covers hubcat.ghyeok.com (the hub) and what the CSW Studio apps (tabcat, pdfcat, bibcat) have in common. Each app's own policy adds what is particular to it.</p>
+      <p>This policy covers hubcat.ghyeok.com (the hub) and what the CSW Studio apps (tabcat, pdfcat, bibcat, dbcat) have in common. Each app's own policy adds what is particular to it.</p>
       <h2>No accounts, no data with us</h2>
       <p>CSW Studio runs no server for you. There is no account with us, no analytics, no advertising, and no third-party scripts or fonts on these pages.</p>
       <h2>What stays in your browser</h2>
@@ -34,7 +34,7 @@ function En() {
 function Ko() {
   return (
     <>
-      <p>이 방침은 hubcat.ghyeok.com(허브)과 CSW Studio 앱들(tabcat, pdfcat, bibcat)에 공통인 내용을 다룹니다. 각 앱의 방침에는 그 앱에만 해당하는 내용을 더합니다.</p>
+      <p>이 방침은 hubcat.ghyeok.com(허브)과 CSW Studio 앱들(tabcat, pdfcat, bibcat, dbcat)에 공통인 내용을 다룹니다. 각 앱의 방침에는 그 앱에만 해당하는 내용을 더합니다.</p>
       <h2>계정도, 저희에게 가는 데이터도 없습니다</h2>
       <p>CSW Studio는 사용자를 위한 서버를 운영하지 않습니다. 저희에게 만드는 계정이 없고, 분석 도구, 광고, 외부 스크립트나 글꼴도 쓰지 않습니다.</p>
       <h2>브라우저에 남는 것</h2>

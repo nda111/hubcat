@@ -154,9 +154,9 @@ try:
         home.goto(f'{HUB}/')
         home.wait_for_selector('[data-app]')
         links = home.eval_on_selector_all('[data-app]', 'els => els.map((c) => [c.dataset.app, c.querySelector("[data-open]").href])')
-        check(links == [['tabcat', 'https://tabcat.ghyeok.com/'], ['pdfcat', 'https://pdfcat.ghyeok.com/'], ['bibcat', 'https://bibcat.ghyeok.com/']],
-              f'/: the three apps, each opened at its own address ({links})')
-        check(home.evaluate("Promise.all([...document.querySelectorAll('[data-app] [data-icon]')].map((i) => new Promise((ok) => { const m = new Image(); m.onload = () => ok(m.naturalWidth > 0); m.onerror = () => ok(false); m.src = getComputedStyle(i).maskImage.slice(5, -2) }))).then((all) => all.length === 3 && all.every(Boolean))"), "and each app's icon shown")
+        check(links == [['tabcat', 'https://tabcat.ghyeok.com/'], ['pdfcat', 'https://pdfcat.ghyeok.com/'], ['bibcat', 'https://bibcat.ghyeok.com/'], ['dbcat', 'https://dbcat.ghyeok.com/']],
+              f'/: the four apps, each opened at its own address ({links})')
+        check(home.evaluate("Promise.all([...document.querySelectorAll('[data-app] [data-icon]')].map((i) => new Promise((ok) => { const m = new Image(); m.onload = () => ok(m.naturalWidth > 0); m.onerror = () => ok(false); m.src = getComputedStyle(i).maskImage.slice(5, -2) }))).then((all) => all.length === 4 && all.every(Boolean))"), "and each app's icon shown")
         check('Content-Security-Policy' in home.content(), 'the page carries its CSP')
         check(home.title() == 'Cats Save the World', f'the tab: the site\'s name, no "CSW Studio" ({home.title()})')
         pv = watch(ctx.new_page(), 'privacy title'); pv.goto(f'{HUB}/privacy/'); pv.wait_for_selector('main h1')
@@ -165,7 +165,7 @@ try:
         pv.close()
         check(home.eval_on_selector_all('[data-app] a', 'els => els.every((a) => a.target === "_blank" && a.rel.includes("noopener"))'), 'each app opens in a new tab (and its code)')
         sources = home.eval_on_selector_all('[data-app] [data-source]', 'els => els.map((a) => a.href)')
-        check(sources == [f'https://github.com/nda111/{n}' for n in ('tabcat', 'pdfcat', 'bibcat')], f'each app card: View on GitHub, to its code ({sources})')
+        check(sources == [f'https://github.com/nda111/{n}' for n in ('tabcat', 'pdfcat', 'bibcat', 'dbcat')], f'each app card: View on GitHub, to its code ({sources})')
         home.evaluate("document.querySelector('[data-app=pdfcat]').scrollIntoView({ block: 'center', behavior: 'instant' })"); home.wait_for_timeout(300)
         hit = home.evaluate("(() => { const c = document.querySelector('[data-app=pdfcat]'), r = c.getBoundingClientRect(); return [document.elementFromPoint(r.left + r.width - 12, r.top + 12)?.closest('a')?.dataset, document.elementFromPoint(...(() => { const s = c.querySelector('[data-source]').getBoundingClientRect(); return [s.left + 4, s.top + s.height / 2] })())?.closest('a')?.hasAttribute('data-source')] })()")
         check(hit[0] is not None and 'open' in hit[0] and hit[1] is True, f'pressed anywhere, the card opens the app; its View on GitHub is a link of its own ({hit})')
@@ -179,7 +179,7 @@ try:
         home.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 0, behavior: 'instant' })")
         check('© 2026 Yu Geunhyeok' in home.locator('footer').text_content(), 'the footer: the copyright line')
         works = dict(home.eval_on_selector_all('[data-app]', 'els => els.map((a) => [a.dataset.app, a.querySelector("[data-works]").dataset.works])'))
-        check(works == {'tabcat': 'desktop extension', 'pdfcat': 'desktop mobile extension', 'bibcat': 'desktop mobile'}, f'where each app works shown: tabcat not on phones ({works})')
+        check(works == {'tabcat': 'desktop extension', 'pdfcat': 'desktop mobile extension', 'bibcat': 'desktop mobile', 'dbcat': 'desktop mobile'}, f'where each app works shown: tabcat not on phones ({works})')
         build = home.eval_on_selector_all('#build [data-build]', 'els => els.map((a) => [a.dataset.build, a.href, a.target])')
         check(build == [['corecat', 'https://github.com/nda111/corecat', '_blank'], ['hubcat', 'https://github.com/nda111/hubcat', '_blank']], f'Build your own: corecat, then hubcat, to their code ({build})')
         marks = [home.request.get(f'{HUB}/{n}.svg') for n in ('corecat', 'hubcat')]
@@ -400,6 +400,9 @@ try:
         P.goto(f'{HUB}/account/')
         text = P.locator('#state').text_content()
         check(SRV in text and 'boss' in text and 'pdfcat' in text, f'/account: the server, who, the apps ({text})')
+        cards = P.locator('[data-server-app]').evaluate_all("cs => cs.map((c) => ({ name: c.dataset.serverApp, top: Math.round(c.getBoundingClientRect().top), icon: getComputedStyle(c.querySelector('.app-icon')).maskImage }))")
+        check([c['name'] for c in cards] == ['tabcat', 'pdfcat', 'bibcat'] and len({c['top'] for c in cards}) == 1 and all(c['name'] in c['icon'] for c in cards),
+              f"...the apps as cards with their logos, three to a row, in the app list's order ({cards})")
         P.click('#disconnect')
         P.locator('#state', has_text='Disconnected').wait_for()
         check(until(lambda: A.evaluate('t.hub.state.server') is None, 8), "disconnected: the app's page not connected any more, at once")
@@ -456,7 +459,7 @@ try:
         check(ends[0] <= ends[1] and mark, f'another way: the box grows to it with the page going down along, its end still in sight; the mark under the new tab ({ends}, {mark})')
         oses = w.eval_on_selector_all('#way-pane [data-os]', 'els => els.map((e) => e.dataset.os)')
         lines = w.eval_on_selector_all('#way-pane [data-code]', 'els => els.map((e) => e.textContent)')
-        check(tabs == ['Installer', 'Docker', 'Python'] and sorted(oses) == ['linux macos', 'windows']
+        check(tabs == ['Installer', 'Docker', 'Python', 'AI Agent'] and sorted(oses) == ['linux macos', 'windows']
               and any('curl -LsSf https://github.com/nda111/hubcat/releases/latest/download/install.sh | sh' in l for l in lines)
               and any('irm https://github.com/nda111/hubcat/releases/latest/download/install.ps1 | iex' in l for l in lines),
               f'the ways: the installers first (Linux and macOS, Windows: their lines), Docker, Python ({tabs}, {oses})')
@@ -470,6 +473,11 @@ try:
         w.locator('#way-pane [data-code] button').click()
         python = w.evaluate('navigator.clipboard.readText()')
         check(python == 'pip install -r https://github.com/nda111/hubcat/releases/latest/download/requirements.txt\nhubcat-server', f'Python: pip from the release\'s list, then the command, neither indented ({python!r})')
+        w.get_by_role('tab', name='AI Agent').click(); w.wait_for_timeout(400)
+        w.locator('#way-pane [data-code] button').click()
+        agent = w.evaluate('navigator.clipboard.readText()')
+        check(agent == w.locator('#way-pane [data-code] pre').text_content() and all(x in agent for x in ('releases/latest/download/install.sh | sh', 'releases/latest/download/install.ps1 | iex', 'ghcr.io/nda111/hubcat-server', 'http://localhost:8070/api/core/hello', 'Never ask me for the password'))
+              and w.evaluate("(e => e.scrollWidth <= e.clientWidth)(document.querySelector('#way-pane [data-code] pre'))"), f'AI Agent: a prompt to copy whole, its lines wrapped, with the same addresses as the other ways ({len(agent)} characters)')
         wide.close()
         c = browser.new_context(viewport={'width': 280, 'height': 700})
         d = watch(c.new_page(), 'docs'); d.goto(f'{HUB}/docs/'); d.wait_for_selector('.code')

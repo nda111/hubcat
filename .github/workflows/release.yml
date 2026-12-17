@@ -25,23 +25,28 @@ on:
         type: boolean
         default: false
 
+# (writing only where it's done: the jobs that run the apps' code can read, and leave no token in the checkout)
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 # (the tag released: pushed, or given by follow-apps.yml; none when run by hand)
 env:
   TAG: ${{ inputs.tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
 
 jobs:
+  # (the release's files, made where none of the apps' code is run: not imported, not even installed. Their sums go with the run, not
+  # with the files, and the jobs that publish check them: what's released is what was made here. The server's test is the job below,
+  # and nothing is published unless it passes)
   build:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG || github.ref }}
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v6
       - uses: actions/setup-node@v4
         with:
@@ -55,22 +60,41 @@ jobs:
       - name: The tag is the version
         if: env.TAG != ''
         run: test "$TAG" = "v${{ steps.version.outputs.version }}"
-      - name: Test
-        working-directory: server
-        run: uv run python tests/test_server.py
       - name: Wheels (hubcat-server's, and the ones it bundles)
         working-directory: server
-        run: uv run python wheels.py
+        run: uv run --no-project python wheels.py
       - name: Installers (this version in them)
         run: |
           mkdir -p release
           cp server/dist/*.whl server/dist/requirements.txt release/
           for f in install.sh install.ps1; do sed "s/@VERSION@/${{ steps.version.outputs.version }}/" "server/install/$f" > "release/$f"; done
           ! grep -l '@VERSION@' release/install.*
+      - name: Their sums
+        id: sums
+        run: |
+          { echo 'sums<<END'; (cd release && sha256sum *); echo END; } | tee -a "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: release
           path: release/
+
+  # (the server tested with the apps in it: their code runs here, and nothing this job makes goes further)
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.ref }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The hub's pages, for the server
+        run: npm ci && npm run build:server-web
+      - name: Test
+        working-directory: server
+        run: uv run python tests/test_server.py
 
   # (each installer, as someone would run it, from the release's files: installed, started at sign-in, answering with the apps,
   # then removed)
@@ -116,7 +140,7 @@ jobs:
         shell: bash
         run: |
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:8070/api/core/hello && break; sleep 1; done
-          curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"tabcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"pdfcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"bibcat"'
+          curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"tabcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"pdfcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"bibcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"dbcat"'
       - name: Removed again
         if: runner.os != 'Windows'
         run: |
@@ -133,8 +157,11 @@ jobs:
           try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:8070/api/core/hello | Out-Null; throw 'it still answers' } catch [System.Net.WebException] { }
 
   image:
-    needs: build
+    needs: [build, test]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     env:
       PUBLISH: ${{ (inputs.tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '') != '' || inputs.publish == true }}
       VERSION: ${{ needs.build.outputs.version }}
@@ -146,6 +173,13 @@ jobs:
         with:
           name: release
           path: server/dist
+      - name: They're the ones made in build
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+        run: |
+          cd server/dist
+          printf '%s\n' "$SUMS" | sha256sum -c --strict
+          test "$(ls | wc -l)" = "$(printf '%s\n' "$SUMS" | wc -l)"
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Image, built and tried (amd64)
@@ -161,12 +195,12 @@ jobs:
           docker run -d --name try -p 127.0.0.1:8070:8070 -e CORECAT_SITE_HUB=http://hub.localhost:8070 hubcat-server:try
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8070/api/core/hello && break; sleep 1; done
           curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"corecat":true'
-          curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"tabcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"pdfcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"bibcat"'
+          curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"tabcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"pdfcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"bibcat"' && curl -fs http://127.0.0.1:8070/api/core/hello | grep -q '"dbcat"'
           # (its own site's hub, from the pages in the image)
           curl -fs -H 'Host: hub.localhost:8070' http://127.0.0.1:8070/connect/ | grep -q 'id="root"'
           docker logs try | grep -q 'hubcat-server: data in /data'
           # (its own command, inside the container: the apps it has)
-          docker exec try hubcat status --json | grep -q '"bibcat"'
+          docker exec try hubcat status --json | grep -q '"dbcat"'
       - if: env.PUBLISH == 'true'
         uses: docker/login-action@v3
         with:
@@ -189,8 +223,10 @@ jobs:
   # (a tag only, once the installers and the image were tried: the release's files)
   release:
     if: inputs.tag != '' || startsWith(github.ref, 'refs/tags/v')
-    needs: [build, installers, image]
+    needs: [build, test, installers, image]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -199,6 +235,13 @@ jobs:
         with:
           name: release
           path: release
+      - name: They're the ones made in build
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+        run: |
+          cd release
+          printf '%s\n' "$SUMS" | sha256sum -c --strict
+          test "$(ls | wc -l)" = "$(printf '%s\n' "$SUMS" | wc -l)"
       # (its notes: this version's section of CHANGELOG.md, then how to install and update (.github/release-notes.md))
       - name: The release's notes
         run: |

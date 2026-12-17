@@ -118,6 +118,7 @@ After=network-online.target
 
 [Service]
 ExecStart=$BIN
+UMask=0077
 Restart=on-failure
 RestartSec=5
 

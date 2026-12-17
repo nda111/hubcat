@@ -26,6 +26,7 @@
 .app-tabcat { --app: light-dark(#7c3aed, #a78bfa); --icon-ink: light-dark(#a278e4, #c4a8ff); }
 .app-pdfcat { --app: light-dark(#d31510, #ff6f61); --icon-ink: light-dark(#d31510, #ff7a6e); }
 .app-bibcat { --app: light-dark(#17703a, #6cc98f); --icon-ink: light-dark(#17703a, #6fd096); }
+.app-dbcat { --app: light-dark(#1d5fbf, #79a8ee); --icon-ink: light-dark(#1d5fbf, #82b0f2); }
 /* (each app's icon: its one colour, from its own picture's shape, so it can be lighter in the dark) */
 
 .prose h2 { font-size: 1.15rem; font-weight: 600; margin: 2rem 0 .6rem; }

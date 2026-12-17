@@ -1,7 +1,7 @@
 // This browser's connection: what's connected (the server, who, its apps; the server's own account page, disconnecting) and connecting
 // a server (its address, then its sign-in page: PKCE, @corecat/client/hub, back at /connected/). On the app list (a section under the
 // apps), on /connect/ (where an app's "Connect a server" comes) and on /account/.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Unfold } from './unfold'
 import { Server } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -14,10 +14,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@corecat/ui/components/input'
 import { Spinner } from '@corecat/ui/components/spinner'
 import { connection, disconnect, look, serverOrigin, startConnect } from '@corecat/client/hub'
+import { APPS } from '@corecat/client/apps'
 
 type Connected = ReturnType<typeof connection>  // (what this browser is connected to; null: nothing)
 import { lang, t } from './i18n'
-import { backApp } from './back'
+import { appIcon, backApp } from './back'
 import { Phrases } from './phrases'
 import { ScrollX } from './scroll-x'
 
@@ -167,6 +168,25 @@ function ConnectForm({ back, now }: { back: string; now: Connected }) {
   )
 }
 
+/** The apps the server has, each with its logo in its colour, as the server's own settings show them: three to a row (two on a phone),
+ *  in the app list's order, then any the hub doesn't know, by name, with their first letter */
+function ServerApps({ names }: { names: string[] }) {
+  const known = Object.keys(APPS), at = (n: string) => (known.includes(n) ? known.indexOf(n) : known.length)
+  if (!names.length) return <span className="inline-block pt-2">—</span>
+  return (
+    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-server-apps>
+      {[...names].sort((a, b) => at(a) - at(b) || a.localeCompare(b)).map((name) => (
+        <li key={name} data-server-app={name} className={`app-${name} flex min-w-0 items-center gap-2 border px-2.5 py-2`}>
+          {known.includes(name)
+            ? <span aria-hidden className="app-icon size-5 shrink-0" style={{ '--icon': appIcon(name) } as CSSProperties} />
+            : <span aria-hidden className="grid size-5 shrink-0 place-items-center bg-muted text-xs font-semibold">{name.slice(0, 1).toUpperCase()}</span>}
+          <span className="truncate font-medium" title={name}>{name}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 type Props = {
   /** the section's name, and whether it's the page's own heading (h1) or a section of it (h2) */
   title: string
@@ -217,7 +237,10 @@ export function Connection({ title, level, lead, back, bare }: Props) {
             <dl ref={table} className={`${bare ? 'mt-2' : 'mt-4'} grid max-w-xl grid-cols-[8rem_minmax(0,1fr)] border bg-card px-4`} id="state">
               {row(t.server, was.server)}
               {row(t.user, was.user ? `${was.user.name || was.user.username} (${was.user.username})` : '?')}
-              {row(t.appsOn, Object.keys(was.apps).sort().join(', ') || '—')}
+              <div className="col-span-2 grid grid-cols-subgrid gap-x-3 py-3 text-sm">
+                <dt className="pt-2 text-muted-foreground">{t.appsOn}</dt>
+                <dd className="min-w-0"><ServerApps names={Object.keys(was.apps)} /></dd>
+              </div>
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => { location.href = `${was.server}/account` }}><span data-w>{t.serverAccount}</span></Button>
