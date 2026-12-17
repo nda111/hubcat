@@ -10,6 +10,8 @@ import { ChoiceMenu } from '@corecat/ui/components/choice-menu'
 import { setApp } from '@corecat/ui/lib/app'
 import { LANGS, lang, setLang, t, useLang, type LangChoice } from './i18n'
 import { LanguageIcon } from './icons'
+import { Bulb, NEWS_WORDS, NewsDialog, useNews } from '@corecat/ui/components/whats-new'
+import { NEWS, RELEASES } from './news'
 
 const SOURCE = 'https://github.com/nda111/hubcat'
 const LICENSE = `${SOURCE}/blob/main/LICENSE`
@@ -102,6 +104,9 @@ function Shell({ here, title, tab, page }: { here: Here; title: () => string | n
   const nav: [Here, string, string][] = [['docs', '/docs/', t.nav.docs], ['privacy', '/privacy/', t.nav.privacy]]
   const footLink = 'fades-underline transition-colors duration-200 hover:text-foreground'
   const frame = 'mx-auto w-full max-w-6xl'
+  // (What's new: a bulb beside the language, lit until its news is opened once; never opening by itself)
+  const news = useNews(NEWS)
+  const [newsOpen, setNewsOpen] = useState(false)
   /** the header's height: the scrollbar runs below it, not over it */
   const [under, setUnder] = useState(0)
   // (the language menu, opened by a click: closed, its button keeps no focus; by the keyboard, it gets it back)
@@ -129,6 +134,11 @@ function Shell({ here, title, tab, page }: { here: Here; title: () => string | n
                 <a href={href} aria-current={here === k ? 'page' : undefined} onMouseDown={(e) => e.preventDefault()}><span data-w>{label}</span></a>
               </Button>
             ))}
+            <Button variant="ghost" size="sm" className="gap-1.5 px-2 font-normal text-muted-foreground sm:px-2.5" data-news-lit={news.lit || undefined}
+              aria-label={NEWS_WORDS[lang()].row} title={NEWS_WORDS[lang()].row} onClick={() => { setNewsOpen(true); news.seen() }} onMouseDown={(e) => e.preventDefault()}>
+              <Bulb lit={news.lit} />
+              <span data-w className="hidden lg:inline">{NEWS_WORDS[lang()].row}</span>
+            </Button>
             <ChoiceMenu fit side="bottom" returnFocus={!byPointer} label={t.language} value={choice}
               options={[{ value: 'auto', label: t.languageAuto }, ...LANGS] as { value: LangChoice; label: string }[]} onChange={setLang}>
               <Button variant="ghost" size="sm" className="gap-1.5 px-2 font-normal text-muted-foreground sm:px-2.5" aria-label={t.language}
@@ -140,6 +150,7 @@ function Shell({ here, title, tab, page }: { here: Here; title: () => string | n
           </nav>
         </div>
       </Header>
+      <NewsDialog open={newsOpen} onOpenChange={setNewsOpen} lang={lang()} news={NEWS} releases={RELEASES} />
       <main className={`${frame} flex-1`}>
         {here === 'home' ? page() : (
           <div className="px-5 py-10 sm:px-10">{page()}</div>

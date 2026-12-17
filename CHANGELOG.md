@@ -6,6 +6,21 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.6.0 (2026-12-17)
+
+**hubcat server** (now on **corecat 1.7.0**, with **tabcat 2.2.0**, **pdfcat 2.2.0**, **bibcat 2.2.0** and **dbcat 1.1.0**)
+- **What's new, in every app**: a lightbulb under "Install the app" lights when there's news you haven't seen, and goes out once you've
+  looked. The news turns page by page, by a swipe, the arrows or the wheel; earlier releases are on the last page.
+- **Related works in bibcat**: what a paper builds on and what followed it, as a list, by time, by topic, or as the strands of its field.
+  pdfcat opens it for the paper you're reading, without adding it to your library.
+- pdfcat reads a paper's title right, even with arXiv's stamp in the margin, and finds it by its arXiv number.
+- Right-click menus are shorter in every app, longer ones in submenus, in the same order everywhere, with the same names.
+- tabcat's sidebar is the same size as the other apps', and its tour is left out on phones.
+- No database change: it stays at version 10, so going back to 1.5.0 is only installing it again.
+
+**The hub (hubcat.ghyeok.com)**
+- What's new here too, beside the language.
+
 ## 1.5.0 (2026-12-17)
 
 **Please update.** This release closes security holes that 1.4.2 has too: an account of your server could stop it or fill its disk, sign-in

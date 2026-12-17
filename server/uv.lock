@@ -35,13 +35,13 @@ wheels = [
 
 [[package]]
 name = "bibcat-server"
-version = "2.1.0"
-source = { url = "https://github.com/nda111/bibcat/releases/download/v2.1.0/bibcat_server-2.1.0-py3-none-any.whl" }
+version = "2.2.0"
+source = { url = "https://github.com/nda111/bibcat/releases/download/v2.2.0/bibcat_server-2.2.0-py3-none-any.whl" }
 dependencies = [
     { name = "corecat-server" },
 ]
 wheels = [
-    { url = "https://github.com/nda111/bibcat/releases/download/v2.1.0/bibcat_server-2.1.0-py3-none-any.whl", hash = "sha256:b7c5c24df441a483fa2470cc0c1c4f74156e6eee2afe2c8ecb42060c6e2af84d" },
+    { url = "https://github.com/nda111/bibcat/releases/download/v2.2.0/bibcat_server-2.2.0-py3-none-any.whl", hash = "sha256:4d2f7ff42763525b1d3d4e45f7b27b30467624cb04bad30b10296bb487c78789" },
 ]
 
 [package.metadata]
@@ -67,8 +67,8 @@ wheels = [
 
 [[package]]
 name = "corecat-server"
-version = "1.6.0"
-source = { url = "https://github.com/nda111/corecat/releases/download/v1.6.0/corecat_server-1.6.0-py3-none-any.whl" }
+version = "1.7.0"
+source = { url = "https://github.com/nda111/corecat/releases/download/v1.7.0/corecat_server-1.7.0-py3-none-any.whl" }
 dependencies = [
     { name = "fastapi" },
     { name = "packaging" },
@@ -81,7 +81,7 @@ dependencies = [
     { name = "zeroconf" },
 ]
 wheels = [
-    { url = "https://github.com/nda111/corecat/releases/download/v1.6.0/corecat_server-1.6.0-py3-none-any.whl", hash = "sha256:30c286ef0f6122844a0c598ad7586f00645a53014156e0542fdfeaad2be0c385" },
+    { url = "https://github.com/nda111/corecat/releases/download/v1.7.0/corecat_server-1.7.0-py3-none-any.whl", hash = "sha256:a9475b9b48791cea7bb00182fa480ce13536eb9fe8ec69d78a5e920680cd20c1" },
 ]
 
 [package.metadata]
@@ -99,13 +99,13 @@ requires-dist = [
 
 [[package]]
 name = "dbcat-server"
-version = "1.0.0"
-source = { url = "https://github.com/nda111/dbcat/releases/download/v1.0.0/dbcat_server-1.0.0-py3-none-any.whl" }
+version = "1.1.0"
+source = { url = "https://github.com/nda111/dbcat/releases/download/v1.1.0/dbcat_server-1.1.0-py3-none-any.whl" }
 dependencies = [
     { name = "corecat-server" },
 ]
 wheels = [
-    { url = "https://github.com/nda111/dbcat/releases/download/v1.0.0/dbcat_server-1.0.0-py3-none-any.whl", hash = "sha256:cd5fd6391129f0101a492162ebcc658253aeb1f2653269a1f904c53dc89b7afd" },
+    { url = "https://github.com/nda111/dbcat/releases/download/v1.1.0/dbcat_server-1.1.0-py3-none-any.whl", hash = "sha256:c8dd7b0f411cb2447d71f0d1b38fe6de46a1af71073368d6056fb021299977e4" },
 ]
 
 [package.metadata]
@@ -184,11 +184,11 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "bibcat-server", url = "https://github.com/nda111/bibcat/releases/download/v2.1.0/bibcat_server-2.1.0-py3-none-any.whl" },
-    { name = "corecat-server", url = "https://github.com/nda111/corecat/releases/download/v1.6.0/corecat_server-1.6.0-py3-none-any.whl" },
-    { name = "dbcat-server", url = "https://github.com/nda111/dbcat/releases/download/v1.0.0/dbcat_server-1.0.0-py3-none-any.whl" },
-    { name = "pdfcat-server", url = "https://github.com/nda111/pdfcat/releases/download/v2.1.0/pdfcat_server-2.1.0-py3-none-any.whl" },
-    { name = "tabcat-server", url = "https://github.com/nda111/tabcat/releases/download/v2.1.0/tabcat_server-2.1.0-py3-none-any.whl" },
+    { name = "bibcat-server", url = "https://github.com/nda111/bibcat/releases/download/v2.2.0/bibcat_server-2.2.0-py3-none-any.whl" },
+    { name = "corecat-server", url = "https://github.com/nda111/corecat/releases/download/v1.7.0/corecat_server-1.7.0-py3-none-any.whl" },
+    { name = "dbcat-server", url = "https://github.com/nda111/dbcat/releases/download/v1.1.0/dbcat_server-1.1.0-py3-none-any.whl" },
+    { name = "pdfcat-server", url = "https://github.com/nda111/pdfcat/releases/download/v2.2.0/pdfcat_server-2.2.0-py3-none-any.whl" },
+    { name = "tabcat-server", url = "https://github.com/nda111/tabcat/releases/download/v2.2.0/tabcat_server-2.2.0-py3-none-any.whl" },
 ]
 
 [package.metadata.requires-dev]
@@ -256,13 +256,13 @@ wheels = [
 
 [[package]]
 name = "pdfcat-server"
-version = "2.1.0"
-source = { url = "https://github.com/nda111/pdfcat/releases/download/v2.1.0/pdfcat_server-2.1.0-py3-none-any.whl" }
+version = "2.2.0"
+source = { url = "https://github.com/nda111/pdfcat/releases/download/v2.2.0/pdfcat_server-2.2.0-py3-none-any.whl" }
 dependencies = [
     { name = "corecat-server" },
 ]
 wheels = [
-    { url = "https://github.com/nda111/pdfcat/releases/download/v2.1.0/pdfcat_server-2.1.0-py3-none-any.whl", hash = "sha256:4cbbee577bbe85de6e3ae8ea875f7eb86b390080006b879368fa03744a9f34c4" },
+    { url = "https://github.com/nda111/pdfcat/releases/download/v2.2.0/pdfcat_server-2.2.0-py3-none-any.whl", hash = "sha256:a46b6b3cfb48cc1a976e6d33e15297f90a2b93b2936c1c68e8fefc29239d7bd2" },
 ]
 
 [package.metadata]
@@ -585,13 +585,13 @@ wheels = [
 
 [[package]]
 name = "tabcat-server"
-version = "2.1.0"
-source = { url = "https://github.com/nda111/tabcat/releases/download/v2.1.0/tabcat_server-2.1.0-py3-none-any.whl" }
+version = "2.2.0"
+source = { url = "https://github.com/nda111/tabcat/releases/download/v2.2.0/tabcat_server-2.2.0-py3-none-any.whl" }
 dependencies = [
     { name = "corecat-server" },
 ]
 wheels = [
-    { url = "https://github.com/nda111/tabcat/releases/download/v2.1.0/tabcat_server-2.1.0-py3-none-any.whl", hash = "sha256:92cb1f7f990eacdc1092e733eb25dbee3e2b894d63d20627d0c89042764acf8b" },
+    { url = "https://github.com/nda111/tabcat/releases/download/v2.2.0/tabcat_server-2.2.0-py3-none-any.whl", hash = "sha256:24d127e0e92e23144d94d44b3dbfdd14203319a22e5ed821d3920fc80d08cf10" },
 ]
 
 [package.metadata]
