@@ -2,24 +2,28 @@
 // picture or an icon and a sentence or two each, and the earlier ones a line a feature ("Earlier"). The pictures are the apps' own, of
 // invented papers only (public/news).
 import type { News } from '@corecat/ui/components/whats-new'
-import { FolderTree, Lightbulb, ShieldCheck, TerminalSquare } from 'lucide-react'
+import { FileSearch, FolderTree, Lightbulb, ShieldCheck, TerminalSquare } from 'lucide-react'
 
 export const RELEASES = 'https://github.com/nda111/hubcat/releases'
 export const NEWS: News[] = [
   {
-    version: '1.6.0', date: '2026-12-17',
+    version: '1.7.0', date: '2026-12-18',
     items: [
-      { icon: Lightbulb,
-        en: { title: 'What’s new, everywhere', text: 'Every app, and this site, has a bulb like this one: lit when there’s news you haven’t seen, out once you’ve looked.' },
-        ko: { title: '모든 곳에 새 소식', text: '모든 앱과 이 사이트에 이런 전구가 생겼어요. 아직 안 본 소식이 있으면 빛나고, 한 번 보면 꺼져요.' } },
-      { picture: '/news/1.6.0-bibcat.webp',
-        en: { title: 'Related works in bibcat', text: 'What a paper builds on and what followed it, as a list, by time, by topic, or as the strands of its field.' },
-        ko: { title: 'bibcat의 관련 논문', text: '논문의 바탕이 된 논문과 뒤따른 논문을 목록, 시간순, 주제별, 분야의 흐름으로 봐요.' } },
-      { picture: '/news/1.6.0-pdfcat.webp',
-        en: { title: 'From pdfcat too', text: 'pdfcat opens them for the paper you’re reading, and reads its title right, even beside arXiv’s stamp.' },
-        ko: { title: 'pdfcat에서도', text: 'pdfcat에서 읽고 있는 논문의 관련 논문을 바로 열어요. arXiv 도장이 찍힌 논문의 제목도 제대로 읽어요.' } },
+      { picture: '/news/1.7.0-bibcat.webp',
+        en: { title: 'References put right in bibcat', text: 'The reference check sees a wrong venue and finds where a preprint came out. One button corrects them all, and one Undo brings them back.' },
+        ko: { title: 'bibcat에서 참고문헌 바로잡기', text: '참고문헌 검증이 잘못된 게재처를 알아보고, 프리프린트가 실제로 실린 곳을 찾아요. 버튼 하나로 모두 고치고, 한 번에 되돌려요.' } },
+      { icon: FileSearch,
+        en: { title: 'Find PDF', text: 'bibcat finds a paper’s free PDF, as it was published first, and attaches it. One you already have in dbcat is linked, not kept twice.' },
+        ko: { title: 'PDF 찾기', text: 'bibcat이 무료로 공개된 PDF를 게재본부터 찾아 첨부해요. dbcat에 이미 있는 파일이면 새로 만들지 않고 연결해요.' } },
+      { picture: '/news/1.7.0-pdfcat.webp',
+        en: { title: 'From pdfcat, where you want it', text: 'Adding to bibcat asks for the collection, and takes the paper’s PDF along.' },
+        ko: { title: 'pdfcat에서 원하는 곳으로', text: 'bibcat에 추가할 때 컬렉션을 고르고, 논문의 PDF도 함께 보내요.' } },
     ],
   },
+  { version: '1.6.0', date: '2026-12-17', items: [
+    { icon: Lightbulb, en: { title: 'What’s new, everywhere', text: 'A bulb in every app, and here, lit when there’s news you haven’t seen.' }, ko: { title: '모든 곳에 새 소식', text: '모든 앱과 이 사이트에, 안 본 소식이 있으면 빛나는 전구가 생겼어요.' } },
+    { en: { title: 'Related works in bibcat', text: 'What a paper builds on and what followed it; pdfcat opens them too.' }, ko: { title: 'bibcat의 관련 논문', text: '논문의 바탕이 된 논문과 뒤따른 논문을 봐요. pdfcat에서도 열어요.' } },
+  ] },
   { version: '1.5.0', date: '2026-12-17', items: [
     { icon: FolderTree, en: { title: 'dbcat comes with it', text: 'Your files on your own server, in folders, with versions, a trash, search and sharing.' }, ko: { title: 'dbcat 합류', text: '내 서버에 파일을 폴더로 두고, 버전, 휴지통, 검색, 공유까지 써요.' } },
     { en: { title: 'One drive for every app', text: 'bibcat’s papers and pdfcat’s bookshelf are files in dbcat: the same file, whichever app opens it.' }, ko: { title: '모든 앱이 하나의 드라이브', text: 'bibcat의 논문과 pdfcat의 책장이 dbcat의 파일이 돼요. 어느 앱에서 열든 같은 파일이에요.' } },

@@ -2,7 +2,8 @@
 // without loading the page again, what was there fading into the new (as bibcat does it).
 import { useSyncExternalStore } from 'react'
 import { changeSmoothly } from '@corecat/ui/lib/smoothly'
-import type { AppName } from '@corecat/client/apps'
+/** The apps the first page shows */
+export type Listed = 'tabcat' | 'pdfcat' | 'bibcat' | 'dbcat'
 
 export type Lang = 'en' | 'ko'
 /** 'auto': the browser's */
@@ -53,7 +54,7 @@ const en = {
     pdfcat: 'Read, mark up and edit PDFs in your browser.',
     bibcat: 'Keep the papers you read and their references in one library.',
     dbcat: 'Keep your files on your own server, and share them by link.',
-  } satisfies Record<AppName, string>,
+  } satisfies Record<Listed, string>,
   nav: { home: 'Apps', docs: 'Docs', privacy: 'Privacy', source: 'GitHub' },
 
   connectTitle: 'Connect a server',

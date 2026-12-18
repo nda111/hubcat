@@ -3,10 +3,9 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@corecat/ui/components/button'
-import { type AppName } from '@corecat/client/apps'
 import { appHref, useOwnSite, appIcon } from '../back'
 import { show } from '../shell'
-import { t, type Strings } from '../i18n'
+import { t, type Listed, type Strings } from '../i18n'
 import { Connection } from '../connection'
 import { RunServerFold } from '../run-server'
 import { useLight } from '../light'
@@ -14,7 +13,7 @@ import { Phrases } from '../phrases'
 
 type Platform = keyof Strings['platform']
 /** Where each app works: tabcat has no phone version (its extension is for a desktop Chrome); bibcat's extension isn't in the store */
-const APP_LIST: { name: AppName; works: Platform[] }[] = [
+const APP_LIST: { name: Listed; works: Platform[] }[] = [
   { name: 'tabcat', works: ['desktop', 'extension'] },
   { name: 'pdfcat', works: ['desktop', 'mobile', 'extension'] },
   { name: 'bibcat', works: ['desktop', 'mobile'] },

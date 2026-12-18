@@ -6,6 +6,20 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.7.0 (2026-12-18)
+
+**hubcat server** (now on **corecat 1.8.0**, with **tabcat 2.2.1**, **pdfcat 2.3.0**, **bibcat 2.3.0** and **dbcat 1.1.1**)
+- **The reference check** in bibcat and pdfcat finds where a preprint came out, and says when a paper is cited at the wrong venue. bibcat
+  corrects every reference at once, in one step to undo. Through your server it asks OpenReview too, which gets the title alone.
+- **Find PDF** in bibcat attaches a paper's free PDF, as it was published first (CVF, ACL Anthology, NeurIPS, PMLR), or else arXiv's. Your server
+  fetches it from those sites where a page can't. One that's in your files already is linked, not kept twice.
+- **Add to bibcat** in pdfcat asks where to put it, and takes the paper's PDF along. A list of references is added once, however many bibcat
+  pages are open: it came in once for each.
+- On a touch screen, a menu's button opens its menu as your finger lets go, in every app; scrolling that starts on one no longer opens it.
+- A bibcat library with a publisher kept as a list no longer comes up as an empty page.
+- Pages that are open while the server is updated should be loaded again.
+- No database change: it stays at version 10, so going back to 1.6.0 is only installing it again.
+
 ## 1.6.0 (2026-12-17)
 
 **hubcat server** (now on **corecat 1.7.0**, with **tabcat 2.2.0**, **pdfcat 2.2.0**, **bibcat 2.2.0** and **dbcat 1.1.0**)
