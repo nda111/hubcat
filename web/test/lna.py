@@ -69,7 +69,7 @@ def launch(p):
 def tried(p, granted: list[str]):
     """Connected on the hub's own page (that one allowed), then with only `granted` allowed: the app asks the server through the hub"""
     browser = launch(p)
-    ctx = browser.new_context()
+    ctx = browser.new_context(locale='en-US')
     ctx.grant_permissions(['local-network-access'], origin=HUB)
     page = ctx.new_page()
     page.goto(f'{HUB}/connect/')

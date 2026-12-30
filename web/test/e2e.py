@@ -155,8 +155,8 @@ try:
         home.wait_for_selector('[data-app]')
         links = home.eval_on_selector_all('[data-app]', 'els => els.map((c) => [c.dataset.app, c.querySelector("[data-open]").href])')
         check(links == [['tabcat', 'https://tabcat.ghyeok.com/'], ['pdfcat', 'https://pdfcat.ghyeok.com/'], ['bibcat', 'https://bibcat.ghyeok.com/'], ['dbcat', 'https://dbcat.ghyeok.com/'], ['askcat', 'https://askcat.ghyeok.com/']],
-              f'/: the four apps, each opened at its own address ({links})')
-        check(home.evaluate("Promise.all([...document.querySelectorAll('[data-app] [data-icon]')].map((i) => new Promise((ok) => { const m = new Image(); m.onload = () => ok(m.naturalWidth > 0); m.onerror = () => ok(false); m.src = getComputedStyle(i).maskImage.slice(5, -2) }))).then((all) => all.length === 4 && all.every(Boolean))"), "and each app's icon shown")
+              f'/: the five apps, each opened at its own address ({links})')
+        check(home.evaluate("Promise.all([...document.querySelectorAll('[data-app] [data-icon]')].map((i) => new Promise((ok) => { const m = new Image(); m.onload = () => ok(m.naturalWidth > 0); m.onerror = () => ok(false); m.src = getComputedStyle(i).maskImage.slice(5, -2) }))).then((all) => all.length === 5 && all.every(Boolean))"), "and each app's icon shown")
         check('Content-Security-Policy' in home.content(), 'the page carries its CSP')
         check(home.title() == 'Cats Save the World', f'the tab: the site\'s name, no "CSW Studio" ({home.title()})')
         pv = watch(ctx.new_page(), 'privacy title'); pv.goto(f'{HUB}/privacy/'); pv.wait_for_selector('main h1')
@@ -253,7 +253,7 @@ try:
 
         # ---------- the hero lit: the light, on the line from the logo through the mouse, the shadows with it; the header over the shade; the darkest still reads ----------
         for scheme in ('light', 'dark'):
-            c = browser.new_context(color_scheme=scheme, viewport={'width': 1280, 'height': 800})
+            c = browser.new_context(color_scheme=scheme, locale='en-US', viewport={'width': 1280, 'height': 800})
             L = watch(c.new_page(), f'light {scheme}')
             L.add_init_script("addEventListener('pagereveal', (e) => { window.__faded = !!e.viewTransition })")
             L.goto(f'{HUB}/'); L.wait_for_selector('[data-app]'); L.wait_for_timeout(300)
@@ -438,7 +438,7 @@ try:
                     pg.goto(HUB + path); pg.wait_for_selector('main'); pg.wait_for_timeout(250)
                     whole(pg, SHOTS / f'{name}-{lang}-{scheme}.png')
                 c.close()
-            c = browser.new_context(color_scheme=scheme, viewport={'width': 390, 'height': 800}, device_scale_factor=2, is_mobile=True, has_touch=True)
+            c = browser.new_context(color_scheme=scheme, locale='en-US', viewport={'width': 390, 'height': 800}, device_scale_factor=2, is_mobile=True, has_touch=True)
             pg = watch(c.new_page(), f'shot phone {scheme}')
             pg.goto(HUB + '/'); pg.wait_for_selector('[data-app]'); pg.wait_for_timeout(250)
             whole(pg, SHOTS / f'home-phone-{scheme}.png')
@@ -446,7 +446,7 @@ try:
         print(f'screenshots: {SHOTS}')
 
         # ---------- the docs' code: sideways, with our own thin bar ----------
-        wide = browser.new_context(viewport={'width': 1280, 'height': 800})
+        wide = browser.new_context(locale='en-US', viewport={'width': 1280, 'height': 800})
         w = watch(wide.new_page(), 'docs wide'); w.goto(f'{HUB}/'); w.click('#run-server > button'); w.locator('#run-server-steps .code').first.wait_for(); w.wait_for_timeout(700)
         check(w.evaluate("[...document.querySelectorAll('#run-server-steps .scroll-x-list')].every((e) => e.scrollWidth <= e.clientWidth)"), 'How to run my own server, wide: its code fits, nothing to scroll')
         tabs = w.eval_on_selector_all('#run-steps [role=tab]', 'els => els.map((e) => e.textContent)')
@@ -479,7 +479,7 @@ try:
         check(agent == w.locator('#way-pane [data-code] pre').text_content() and all(x in agent for x in ('releases/latest/download/install.sh | sh', 'releases/latest/download/install.ps1 | iex', 'ghcr.io/nda111/hubcat-server', 'http://localhost:8070/api/core/hello', 'Never ask me for the password'))
               and w.evaluate("(e => e.scrollWidth <= e.clientWidth)(document.querySelector('#way-pane [data-code] pre'))"), f'AI Agent: a prompt to copy whole, its lines wrapped, with the same addresses as the other ways ({len(agent)} characters)')
         wide.close()
-        c = browser.new_context(viewport={'width': 280, 'height': 700})
+        c = browser.new_context(locale='en-US', viewport={'width': 280, 'height': 700})
         d = watch(c.new_page(), 'docs'); d.goto(f'{HUB}/docs/'); d.wait_for_selector('.code')
         code = d.locator('.code .scroll-x-list').first
         native = code.evaluate('(e) => e.offsetHeight - e.clientHeight')

@@ -79,7 +79,7 @@ try:
                                                   headers={'Content-Type': 'application/json'}))
     with sync_playwright() as p:
         browser = launch(p)
-        ctx = browser.new_context()
+        ctx = browser.new_context(locale='en-US')
         problems = []
 
         # ---------- the app list, at the site's hub ----------
