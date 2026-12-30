@@ -12,7 +12,7 @@ description = "Your own hubcat server: the CSW Studio apps' accounts and data, o
 readme = "README.md"
 license = "AGPL-3.0-only"
 requires-python = ">=3.11"
-dependencies = ["corecat-server>=1.12,<2", "tabcat-server>=2.3,<3", "pdfcat-server>=2.4,<3", "bibcat-server>=2.4,<3", "dbcat-server>=1.2,<2", "askcat-server>=1.0,<2"]
+dependencies = ["corecat-server>=1.13.0.dev4,<2", "tabcat-server>=2.3,<3", "pdfcat-server>=2.4,<3", "bibcat-server>=2.4,<3", "dbcat-server>=1.2,<2", "askcat-server>=1.0,<2"]
 
 [project.urls]
 Homepage = "https://hubcat.ghyeok.com"
