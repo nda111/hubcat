@@ -11,8 +11,8 @@
     "test": "npm run build:test && cd .. && uv run python web/test/e2e.py && uv run python web/test/lna.py && uv run python web/test/site.py"
   },
   "dependencies": {
-    "@corecat/client": "file:../.claude/release/v1.8-dev/corecat/corecat-client-1.13.0-dev.4.tgz",
-    "@corecat/ui": "file:../.claude/release/v1.8-dev/corecat/corecat-ui-1.13.0-dev.4.tgz",
+    "@corecat/client": "file:../.claude/release/v1.8-dev/corecat/corecat-client-1.13.0-dev.5.tgz",
+    "@corecat/ui": "file:../.claude/release/v1.8-dev/corecat/corecat-ui-1.13.0-dev.5.tgz",
     "lucide-react": "^1.88.0",
     "motion": "^15.0.1",
     "radix-ui": "^1.8.3",
