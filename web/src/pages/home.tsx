@@ -18,6 +18,7 @@ const APP_LIST: { name: Listed; works: Platform[] }[] = [
   { name: 'pdfcat', works: ['desktop', 'mobile', 'extension'] },
   { name: 'bibcat', works: ['desktop', 'mobile'] },
   { name: 'dbcat', works: ['desktop', 'mobile'] },
+  { name: 'askcat', works: ['desktop', 'mobile'] },
 ]
 /** Each with its own logo (one colour, drawn in the page's: web/public/<name>.svg, made by brand/make.py) */
 const BUILD: ('corecat' | 'hubcat')[] = ['corecat', 'hubcat']

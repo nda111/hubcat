@@ -154,7 +154,7 @@ try:
         home.goto(f'{HUB}/')
         home.wait_for_selector('[data-app]')
         links = home.eval_on_selector_all('[data-app]', 'els => els.map((c) => [c.dataset.app, c.querySelector("[data-open]").href])')
-        check(links == [['tabcat', 'https://tabcat.ghyeok.com/'], ['pdfcat', 'https://pdfcat.ghyeok.com/'], ['bibcat', 'https://bibcat.ghyeok.com/'], ['dbcat', 'https://dbcat.ghyeok.com/']],
+        check(links == [['tabcat', 'https://tabcat.ghyeok.com/'], ['pdfcat', 'https://pdfcat.ghyeok.com/'], ['bibcat', 'https://bibcat.ghyeok.com/'], ['dbcat', 'https://dbcat.ghyeok.com/'], ['askcat', 'https://askcat.ghyeok.com/']],
               f'/: the four apps, each opened at its own address ({links})')
         check(home.evaluate("Promise.all([...document.querySelectorAll('[data-app] [data-icon]')].map((i) => new Promise((ok) => { const m = new Image(); m.onload = () => ok(m.naturalWidth > 0); m.onerror = () => ok(false); m.src = getComputedStyle(i).maskImage.slice(5, -2) }))).then((all) => all.length === 4 && all.every(Boolean))"), "and each app's icon shown")
         check('Content-Security-Policy' in home.content(), 'the page carries its CSP')
@@ -165,7 +165,7 @@ try:
         pv.close()
         check(home.eval_on_selector_all('[data-app] a', 'els => els.every((a) => a.target === "_blank" && a.rel.includes("noopener"))'), 'each app opens in a new tab (and its code)')
         sources = home.eval_on_selector_all('[data-app] [data-source]', 'els => els.map((a) => a.href)')
-        check(sources == [f'https://github.com/nda111/{n}' for n in ('tabcat', 'pdfcat', 'bibcat', 'dbcat')], f'each app card: View on GitHub, to its code ({sources})')
+        check(sources == [f'https://github.com/nda111/{n}' for n in ('tabcat', 'pdfcat', 'bibcat', 'dbcat', 'askcat')], f'each app card: View on GitHub, to its code ({sources})')
         home.evaluate("document.querySelector('[data-app=pdfcat]').scrollIntoView({ block: 'center', behavior: 'instant' })"); home.wait_for_timeout(300)
         hit = home.evaluate("(() => { const c = document.querySelector('[data-app=pdfcat]'), r = c.getBoundingClientRect(); return [document.elementFromPoint(r.left + r.width - 12, r.top + 12)?.closest('a')?.dataset, document.elementFromPoint(...(() => { const s = c.querySelector('[data-source]').getBoundingClientRect(); return [s.left + 4, s.top + s.height / 2] })())?.closest('a')?.hasAttribute('data-source')] })()")
         check(hit[0] is not None and 'open' in hit[0] and hit[1] is True, f'pressed anywhere, the card opens the app; its View on GitHub is a link of its own ({hit})')
@@ -179,7 +179,7 @@ try:
         home.evaluate("document.querySelector('[data-scroller]').scrollTo({ top: 0, behavior: 'instant' })")
         check('© 2026 Yu Geunhyeok' in home.locator('footer').text_content(), 'the footer: the copyright line')
         works = dict(home.eval_on_selector_all('[data-app]', 'els => els.map((a) => [a.dataset.app, a.querySelector("[data-works]").dataset.works])'))
-        check(works == {'tabcat': 'desktop extension', 'pdfcat': 'desktop mobile extension', 'bibcat': 'desktop mobile', 'dbcat': 'desktop mobile'}, f'where each app works shown: tabcat not on phones ({works})')
+        check(works == {'tabcat': 'desktop extension', 'pdfcat': 'desktop mobile extension', 'bibcat': 'desktop mobile', 'dbcat': 'desktop mobile', 'askcat': 'desktop mobile'}, f'where each app works shown: tabcat not on phones ({works})')
         build = home.eval_on_selector_all('#build [data-build]', 'els => els.map((a) => [a.dataset.build, a.href, a.target])')
         check(build == [['corecat', 'https://github.com/nda111/corecat', '_blank'], ['hubcat', 'https://github.com/nda111/hubcat', '_blank']], f'Build your own: corecat, then hubcat, to their code ({build})')
         marks = [home.request.get(f'{HUB}/{n}.svg') for n in ('corecat', 'hubcat')]

@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { changeSmoothly } from '@corecat/ui/lib/smoothly'
 /** The apps the first page shows */
-export type Listed = 'tabcat' | 'pdfcat' | 'bibcat' | 'dbcat'
+export type Listed = 'tabcat' | 'pdfcat' | 'bibcat' | 'dbcat' | 'askcat'
 
 export type Lang = 'en' | 'ko'
 /** 'auto': the browser's */
@@ -54,6 +54,7 @@ const en = {
     pdfcat: 'Read, mark up and edit PDFs in your browser.',
     bibcat: 'Keep the papers you read and their references in one library.',
     dbcat: 'Keep your files on your own server, and share them by link.',
+    askcat: 'Ask the models you choose, on your own server, about what you see in every app.',
   } satisfies Record<Listed, string>,
   nav: { home: 'Apps', docs: 'Docs', privacy: 'Privacy', source: 'GitHub' },
 
@@ -146,6 +147,7 @@ const ko: Strings = {
     pdfcat: '브라우저에서 PDF를 읽고, 표시하고, 편집합니다.',
     bibcat: '읽은 논문과 참고문헌을 한 서재에 모읍니다.',
     dbcat: '파일을 내 서버에 두고, 링크로 나눕니다.',
+    askcat: '내 서버에서, 고른 모델에게 모든 앱에서 보는 것을 묻습니다.',
   },
   nav: { home: '앱', docs: '문서', privacy: '개인정보', source: 'GitHub' },
 

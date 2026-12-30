@@ -2,10 +2,24 @@
 // picture or an icon and a sentence or two each, and the earlier ones a line a feature ("Earlier"). The pictures are the apps' own, of
 // invented papers only (public/news).
 import type { News } from '@corecat/ui/components/whats-new'
-import { FileSearch, FolderTree, Lightbulb, ShieldCheck, TerminalSquare } from 'lucide-react'
+import { FileSearch, FolderTree, Lightbulb, ListChecks, ShieldCheck, Sparkles, TerminalSquare, Undo2 } from 'lucide-react'
 
 export const RELEASES = 'https://github.com/nda111/hubcat/releases'
 export const NEWS: News[] = [
+  {
+    version: '1.8.0', date: '2026-12-30',
+    items: [
+      { picture: '/news/1.8.0-ask.webp', icon: Sparkles,
+        en: { title: 'askcat joins', text: 'LLMs on your own server, with the models you choose. Chat in askcat, or ask about what you’re looking at in any app.' },
+        ko: { title: 'askcat 합류', text: '고른 모델로 내 서버에서 LLM을 써요. askcat에서 대화하거나, 어느 앱에서든 보고 있는 것에 대해 물어봐요.' } },
+      { picture: '/news/1.8.0-card.webp', icon: ListChecks,
+        en: { title: 'It asks first', text: 'askcat can do what you can in each app. Every change is shown on a card first, and only what you leave ticked is done.' },
+        ko: { title: '먼저 물어봐요', text: 'askcat은 각 앱에서 내가 할 수 있는 일을 해요. 바꾸기 전에 카드로 보여 주고, 체크해 둔 것만 해요.' } },
+      { picture: '/news/1.8.0-undo.webp', icon: Undo2,
+        en: { title: 'One press to undo', text: 'Whatever askcat changed in one go comes back with one Undo, in askcat or in the app.' },
+        ko: { title: '한 번에 되돌리기', text: 'askcat이 한 번에 바꾼 것은 askcat이나 앱에서 되돌리기 한 번으로 돌아와요.' } },
+    ],
+  },
   {
     version: '1.7.0', date: '2026-12-18',
     items: [

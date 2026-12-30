@@ -31,7 +31,7 @@ function apps(): ExtraApps {
 /** Where an app opens from here: its own site's address for it, if this is a server's own site that has it; else <app>.ghyeok.com */
 export const appHref = (name: AppName, site = own) => site?.apps[name] ?? APPS[name].origin
 /** An app's own logo (web/public/apps), for a CSS mask */
-export const appIcon = (name: string) => `url(/apps/${name}.${name === 'dbcat' ? 'svg' : 'png'})`
+export const appIcon = (name: string) => `url(/apps/${name}.${name === 'dbcat' || name === 'askcat' ? 'svg' : 'png'})`
 
 export function safeBack(back: string | null): string {
   if (!back) return '/'

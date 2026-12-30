@@ -12,7 +12,7 @@ const HELLO = `${HERE}/api/core/hello`
 export const PROMPT = {
   en: `Please set up a hubcat server on this computer.
 
-hubcat is the open-source server for the CSW Studio apps (tabcat, pdfcat, bibcat, dbcat). It keeps their accounts and data on my computer.
+hubcat is the open-source server for the CSW Studio apps (tabcat, pdfcat, bibcat, dbcat, askcat). It keeps their accounts and data on my computer.
 
 ## Read first
 - The server: ${README}
@@ -57,7 +57,7 @@ hubcat is the open-source server for the CSW Studio apps (tabcat, pdfcat, bibcat
 - Don't open a port to the internet.`,
   ko: `이 컴퓨터에 hubcat 서버를 설치해 주세요.
 
-hubcat은 CSW Studio 앱(tabcat, pdfcat, bibcat, dbcat)의 오픈 소스 서버입니다. 앱의 계정과 데이터를 제 컴퓨터에 보관합니다.
+hubcat은 CSW Studio 앱(tabcat, pdfcat, bibcat, dbcat, askcat)의 오픈 소스 서버입니다. 앱의 계정과 데이터를 제 컴퓨터에 보관합니다.
 
 ## 먼저 읽을 문서
 - 서버 안내: ${README}

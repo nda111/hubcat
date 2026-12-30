@@ -1,6 +1,6 @@
 {
   "name": "hubcat",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
@@ -13,5 +13,8 @@
     "build:server-web": "npm run build -w @hubcat/web && node -e \"const f=require('fs');f.rmSync('server/hubcat_server/web',{recursive:true,force:true});f.cpSync('web/dist','server/hubcat_server/web',{recursive:true})\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:web": "npm run test -w @hubcat/web"
+  },
+  "overrides": {
+    "katex": "^0.19.1"
   }
 }

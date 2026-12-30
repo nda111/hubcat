@@ -6,6 +6,26 @@ each app its server bundles. Its files (the installers, and the wheels: hubcat-s
 [GitHub Releases](https://github.com/nda111/hubcat/releases), with `requirements.txt` listing the wheels' addresses; the image
 is `ghcr.io/nda111/hubcat-server`.
 
+## 1.8.0 (2026-12-30)
+
+**hubcat server** (now on **corecat 1.12.0**, with **askcat 1.0.0**, **tabcat 2.3.0**, **pdfcat 2.4.0**, **bibcat 2.4.0** and
+**dbcat 1.2.0**)
+- **askcat joins**: LLMs on your own server, with the models you choose (on the server's own computer, or a provider's with your
+  key). Chat in askcat, and ask about what you're looking at in every app: your tabs, a PDF, your references, your files. askcat
+  can do what you can do in each app, and asks you first on a card that shows exactly what will change (tick only what you want);
+  whatever it changed in one go is undone in one press.
+- **tabcat**: askcat's mark in the search box, to ask about the tabs found or the category shown.
+- **pdfcat**: an askcat panel beside the pages, translation, tables and text read from a box drawn on a page, suggested highlights,
+  changes to the PDF in words; images taken out of a page, and edited where they are in Markup; a ring as a PDF opens.
+- **bibcat**: references your library has already are asked about (merge, overwrite, keep, or add separately); askcat finds,
+  files, tags and organizes your references, each asked first and one step to undo.
+- **dbcat**: askcat looks through, reads and changes your files as you would, asking first; ask about the files you've picked.
+- tabcat, dbcat: a menu gives the keyboard's focus back to its button as it shuts.
+
+**The hub (hubcat.ghyeok.com)**
+- askcat's mark and colour among the apps.
+- At a server's own site, Connect has that server's address filled in.
+
 ## 1.7.0 (2026-12-18)
 
 **hubcat server** (now on **corecat 1.8.0**, with **tabcat 2.2.1**, **pdfcat 2.3.0**, **bibcat 2.3.0** and **dbcat 1.1.1**)

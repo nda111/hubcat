@@ -18,7 +18,7 @@ import { APPS } from '@corecat/client/apps'
 
 type Connected = ReturnType<typeof connection>  // (what this browser is connected to; null: nothing)
 import { lang, t } from './i18n'
-import { appIcon, backApp } from './back'
+import { appIcon, backApp, useOwnSite } from './back'
 import { Phrases } from './phrases'
 import { ScrollX } from './scroll-x'
 
@@ -66,6 +66,10 @@ const remember = (server: string) => {
 function ConnectForm({ back, now }: { back: string; now: Connected }) {
   const app = backApp(back)
   const [address, setAddress] = useState('')
+  // (at a server's own site, not connected yet: that server is the one meant, so its address is filled in (it can still be changed);
+  // site.json is read a moment after the page draws, so filled in then, if nothing was typed meanwhile)
+  const own = useOwnSite()
+  useEffect(() => { if (own?.server && !now) setAddress((a) => a || own.server!) }, [own?.server, now])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(() => {
     // (back from /connected/ not connected: why, said once)
