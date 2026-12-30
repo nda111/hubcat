@@ -7,11 +7,11 @@ import { FileSearch, FolderTree, Lightbulb, ListChecks, ShieldCheck, Sparkles, T
 export const RELEASES = 'https://github.com/nda111/hubcat/releases'
 export const NEWS: News[] = [
   {
-    version: '1.8.0', date: '2026-12-30',
+    version: '1.8.0', date: '2027-01-01',
     items: [
       { picture: '/news/1.8.0-ask.webp', icon: Sparkles,
-        en: { title: 'askcat joins', text: 'LLMs on your own server, with the models you choose. Chat in askcat, or ask about what you’re looking at in any app.' },
-        ko: { title: 'askcat 합류', text: '고른 모델로 내 서버에서 LLM을 써요. askcat에서 대화하거나, 어느 앱에서든 보고 있는 것에 대해 물어봐요.' } },
+        en: { title: 'askcat joins', text: 'LLMs on your own server, with the models you choose. Tap the cat at the bottom right of any app (or Ctrl+K) to ask about what you’re looking at.' },
+        ko: { title: 'askcat 합류', text: '고른 모델로 내 서버에서 LLM을 써요. 어느 앱에서든 오른쪽 아래 고양이(또는 Ctrl+K)를 눌러 보고 있는 것에 대해 물어봐요.' } },
       { picture: '/news/1.8.0-card.webp', icon: ListChecks,
         en: { title: 'It asks first', text: 'askcat can do what you can in each app. Every change is shown on a card first, and only what you leave ticked is done.' },
         ko: { title: '먼저 물어봐요', text: 'askcat은 각 앱에서 내가 할 수 있는 일을 해요. 바꾸기 전에 카드로 보여 주고, 체크해 둔 것만 해요.' } },
