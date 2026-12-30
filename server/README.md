@@ -1,6 +1,6 @@
 # hubcat server
 
-Your own server for the CSW Studio apps (tabcat, pdfcat, bibcat, dbcat): one account for all of them, their data on a computer of
+Your own server for the CSW Studio apps (tabcat, pdfcat, bibcat, dbcat, askcat): one account for all of them, their data on a computer of
 yours, and the apps passing work to one another. The apps are opened at `*.ghyeok.com`, and reach this server through the
 hub at [hubcat.ghyeok.com](https://hubcat.ghyeok.com); or, if you turn on its [own site](#your-own-site), at addresses of
 yours too.

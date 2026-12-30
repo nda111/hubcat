@@ -2,7 +2,7 @@
 import { show } from '../shell'
 import { lang, t } from '../i18n'
 
-const UPDATED = '2026-12-11'
+const UPDATED = '2027-01-01'
 
 function En() {
   return (
