@@ -15,13 +15,22 @@ is `ghcr.io/nda111/hubcat-server`.
 - **A cat in every app**: askcat's cat sits at the bottom right of tabcat, pdfcat, bibcat, dbcat and askcat. A tap on it, or
   Ctrl+K (⌘K on a Mac), opens one window to ask in, a sheet from the bottom on a phone, with what you're looking at already
   attached; pick the model there.
-- **It asks first**: askcat can do what you can do in each app. Every change is shown on a card first (only what you leave on is
-  done), and whatever it changed in one go is undone in one press.
+- **It asks first, or just does it**: askcat can do what you can do in each app. A change is shown on one card per answer, drawn
+  as a timeline (only what you leave on is done), and undone in one press. Small changes (highlights, notes, tags, marks) are done
+  at once with one Undo; a setting in askcat turns that back to asking.
+- **It moves the page for you**: "go to Figure 3", "zoom in", "open the folder holding this file", "search these papers", "split
+  these links into a new workspace". The page follows, and Back returns.
+- **"/" commands and skills**: type "/" in the window for /new, /history, /model, /effort, /rewind, /undo and the skills, saved
+  asks such as /summarize, /odd-pages, /dedupe or /tidy-tabs. Every app has its own, and you can make, edit and share yours.
+- **Models by where they run**: this server's first, then each company you've connected (ChatGPT with your plan, or Claude, xAI
+  and others with your key, in every app), then the ones still to connect. How hard the model thinks is one press away.
+- When the window is closed, a short answer shows in the cat's bubble. Earlier chats can be taken up again.
 - On a phone, Back closes the cat's window (or its menu) before it leaves the page, and the window opens without the keyboard.
-- **pdfcat**: the cat's window pinned beside the pages as you read; translation, tables and text from a box drawn on a page;
-  changes to the PDF in words, signing and protecting included.
+- **pdfcat**: every tool of the Tools menu in words, pipelines included; odd or even pages; a figure cropped into a new PDF; what
+  is made opens as a new document, and the one you had stays as it was.
 - **bibcat**: askcat finds, files, tags and organizes your references, and splits one collection into topics.
 - **dbcat**: askcat looks through, reads and changes your files as you would.
+- **tabcat**: askcat saves, groups, moves and tidies your tabs, and splits a workspace in two.
 
 **The hub (hubcat.ghyeok.com)**
 - askcat's mark and colour among the apps.
