@@ -8,7 +8,7 @@ is `ghcr.io/nda111/hubcat-server`.
 
 ## 1.8.0 (2027-01-01)
 
-**hubcat server** (now on **corecat 1.13.0**, with **askcat 1.0.0**, **tabcat 2.3.0**, **pdfcat 2.4.0**, **bibcat 2.4.0** and
+**hubcat server** (now on **corecat 1.13.0**, with **askcat 1.0.1**, **tabcat 2.3.0**, **pdfcat 2.4.1**, **bibcat 2.4.0** and
 **dbcat 1.2.0**)
 - **askcat joins**: LLMs on your own server, with the models you choose (on the server's own computer, or a provider's with your
   key). Chat in askcat, or ask about what you're looking at in every app: your tabs, a PDF, your references, your files.
